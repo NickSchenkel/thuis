@@ -16,7 +16,7 @@ export function unpack(s) {
 export const cleanUrl = u => (/^https:\/\/[a-z0-9]+\.supabase\.co/.exec((u || '').trim()) || [''])[0];
 
 // Elk onderdeel is een eigen regel, zodat jullie tegelijk iets kunnen aanpassen zonder elkaars werk te wissen.
-const LISTS = { d: 'dishes', x: 'extra', c: 'chores', f: 'fix', s: 'goals' }, MAPS = { w: 'week', g: 'got' };
+const LISTS = { d: 'dishes', x: 'extra', c: 'chores', f: 'fix', s: 'goals' }, MAPS = { w: 'week', g: 'got', v: 'stock', o: 'often' };
 export function flat(S) {
   const m = new Map(), add = (p, v) => m.set(p, JSON.stringify(v));
   add('names', S.names); add('joint', S.joint); add('cal', S.cal || '');

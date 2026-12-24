@@ -17,16 +17,16 @@ svg{display:block}.ic{width:22px;height:22px;fill:none;stroke:currentColor;strok
 .btn:active,.tile:active,.goal:active{transform:scale(.975)}.btn.alt{background:var(--field);color:var(--ink)}.top .btn.alt{background:light-dark(#fff8,#ffffff1f)}.btn.wide{width:100%}.btn:disabled{opacity:.5}
 .acts{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}.acts.mid{justify-content:center}.acts.eq>*{flex:1}
 .link{min-height:44px;color:var(--blue);font-weight:650}.link.ic1{display:inline-flex;align-items:center;gap:5px}
-.ava{flex:none;width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;font-size:13px;font-weight:750;background:var(--blue);color:var(--onblue)}
-.ava.b{background:var(--red);color:var(--onred)}.duo{display:inline-flex;flex:none}.duo .ava+.ava{margin-left:-9px;box-shadow:0 0 0 2px var(--card)}
+.ava{flex:none;width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;font-size:13px;letter-spacing:-.03em;font-weight:750;background:var(--blue);color:var(--onblue)}
+.ava.b{background:var(--red);color:var(--onred)}.duo{display:inline-flex;flex:none}.duo .ava+.ava{margin-left:-5px;box-shadow:0 0 0 2px var(--card)}
 /* kop */
 .top{background:var(--hero);padding:calc(10px + env(safe-area-inset-top,0px)) 0 20px;border-radius:0 0 28px 28px}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}.bar .duo{padding:8px 0 8px 12px}.bar .duo .ava+.ava{box-shadow:0 0 0 2px var(--hero)}.bar .ava{width:32px;height:32px;font-size:14px}
 .top .soft{color:var(--herosoft)}.when{font-weight:650;font-size:17px}.when::first-letter{text-transform:uppercase}
 .warn{display:block;font-size:14px;font-weight:600;color:var(--herosoft);margin-top:2px}
 .big{font:700 54px/1 Gabarito,sans-serif;letter-spacing:-.025em;color:var(--num)}
-.hero{text-align:center}.hero>svg{width:min(60vw,240px);margin:2px auto 12px}.hero h1{font-size:34px}.hero p{margin-top:5px;font-size:16px}
-.platter{display:block;margin:0 auto;border-radius:20px;transition:transform .15s}.platter:active{transform:scale(.97)}.hero .platter svg{width:min(60vw,240px);margin:2px auto 12px}.hero .btn{padding:0 17px}
+.hero{text-align:center}.hero>svg{width:min(50vw,196px);margin:0 auto 10px}.hero h1{font-size:34px}.hero p{margin-top:5px;font-size:16px}
+.platter{display:block;margin:0 auto;border-radius:20px;transition:transform .15s}.platter:active{transform:scale(.97)}.hero .platter svg{width:min(50vw,196px);margin:0 auto 10px}.hero .btn{padding:0 17px}
 /* week in het klein */
 .strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:20px}.strip button{display:grid;justify-items:center;gap:5px;font-size:13px;font-weight:650;color:var(--herosoft);border-radius:14px;padding:6px 0}
 .strip svg,.strip .hole{width:38px;height:38px}.strip .on{background:light-dark(#fff8,#ffffff1f);color:var(--ink)}
@@ -99,3 +99,7 @@ input,textarea{width:100%;min-height:52px;padding:12px 14px;font-size:17px;borde
 .hello{min-height:100dvh;margin-bottom:calc(-100px - env(safe-area-inset-bottom,0px));background:var(--hero);display:grid;align-items:center;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);text-align:center}.hello svg{width:min(66vw,270px);margin:0 auto 22px}.hello h1{font-size:46px}.hello p{margin-top:8px;font-size:17px}.hello .acts{flex-direction:column;margin-top:28px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after,::backdrop{animation:none!important;transition:none!important}}
 .tiles .link,.soft .link{display:inline;min-height:0;padding:8px 0;font-size:15px}
+.need{display:inline-flex;align-items:center;gap:4px;min-height:44px;font-weight:700;color:var(--ink);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}.need .ic{width:16px;height:16px}.need+.acts{margin-top:8px}
+.pills{display:flex;gap:8px;margin:0 0 12px}.pills button{min-height:44px;padding:0 16px;border-radius:22px;background:var(--card);font-weight:650}.pills [aria-pressed=true]{background:light-dark(#1b1830,#ffd45c);color:light-dark(#fff,#1b1830)}
+.iam{padding:16px}.fld{background:var(--field)}
+.swap{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}.swap button{display:grid;justify-items:center;gap:4px;font-size:14px;font-weight:650;padding:6px 0;border-radius:14px}.swap button:active{background:var(--field)}.swap .mini{width:44px;height:44px}
