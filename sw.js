@@ -1,4 +1,4 @@
-const NAME = 'thuis-2', FILES = ['./', 'index.html', 'app.js?v=2', 'style.css?v=2', 'sync.js', 'agenda.js', 'ical.min.js', 'figtree.woff2', 'gabarito.woff2', 'icon-180.png', 'icon-512.png', 'manifest.webmanifest', 'database.sql', 'ah.json'];
+const NAME = 'thuis-3', FILES = ['./', 'index.html', 'app.js?v=3', 'style.css?v=3', 'sync.js', 'agenda.js', 'ical.min.js', 'figtree.woff2', 'gabarito.woff2', 'icon-180.png', 'icon-512.png', 'manifest.webmanifest', 'database.sql', 'ah.json'];
 self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== NAME).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 // Eerst het netwerk, zodat een nieuwe versie direct werkt. Zonder bereik in de winkel: de bewaarde versie.
