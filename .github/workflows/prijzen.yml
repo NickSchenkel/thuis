@@ -1,0 +1,17 @@
+name: Prijzen Albert Heijn
+on:
+  schedule: [{cron: "17 4 * * 1"}]
+  workflow_dispatch:
+permissions: {contents: write}
+jobs:
+  prijzen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git clone -q --depth 1 https://github.com/supermarkt/checkjebon /tmp/bron
+          python3 tools/prijzen.py /tmp/bron/data/supermarkets.json "$(git -C /tmp/bron log -1 --format=%cs -- data)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ah.json
+          git diff --cached --quiet || { git commit -qm "Prijzen bijgewerkt"; git push; }
