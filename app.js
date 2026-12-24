@@ -28,7 +28,7 @@ function findAH(q,max=30){
   return out.sort((a,b)=>a[0]-b[0]).slice(0,max).map(o=>prod(o[1]));
 }
 function matchAll(){if(!S)return;const open=i=>i.ah===undefined;
-  if(S.dishes.some(d=>d.ing.some(open)))act('',()=>{for(const d of S.dishes)for(const i of d.ing)if(open(i))i.ah=SEEDAH[i.n]?prod(SEEDAH[i.n]):findAH(i.n,1)[0]||null})}
+  if(allIng().some(open))act('',()=>{for(const i of allIng())if(open(i))i.ah=SEEDAH[i.n]?prod(SEEDAH[i.n]):findAH(i.n,1)[0]||null})}
 // inhoud van een verpakking, om het aantal te berekenen
 function size(t){t=t.toLowerCase().replace(/(\d),(\d)/g,'$1.$2');if(/^per (stuk|bos)/.test(t))return[1,'st'];
   let m=/(?:([\d.]+) x )?([\d.]+) ?(kg|gram|g|ml|cl|l|stuks?|st)\b/.exec(t);if(!m)return null;const k={kg:1000,l:1000,cl:10}[m[3]]||1;
@@ -123,124 +123,211 @@ const busy=k=>EV.filter(e=>e.d==k&&(e.all?/vakantie|weekend|\bweg\b|hotel/i.test
 const late=k=>EV.some(e=>e.d==k&&/dienst|werk/i.test(e.n)&&e.f<'19:00'&&e.e>'18:00')?EV.some(e=>e.d==k&&/dienst|werk/i.test(e.n)&&e.n.includes(S.names.a))?'a':'b':'';
 const evs=k=>EV.filter(e=>e.d==k).sort((a,b)=>a.f<b.f?-1:1);
 const gid=i=>(i.ah?'ah'+i.ah.i:i.n.toLowerCase())+'|'+i.u;
+// Wat er op een dag speelt, uit alle onderdelen samen.
+const dayTasks=k=>whole(S).flatMap(p=>p.tasks.filter(t=>!t.done&&plus(p.key,t.off)==k).map(t=>[p,t])), dayKeys=k=>whole(S).filter(p=>p.key==k);
+const dayChores=k=>S.chores.filter(c=>{const n=due(c);return k==today()?n<=0:plus(today(),n)==k});
+const full=k=>dayKeys(k).length>0||dayTasks(k).length>1||!!late(k);
+const eaters=w=>+w?.p||2, costOf=p=>p.tasks.reduce((m,t)=>m+(+t.cost||0),0), planOf=g=>g?.pid&&whole(S).find(p=>p.id==g.pid);
+const wantOf=g=>{const p=planOf(g);return p&&costOf(p)?costOf(p):g.plan?planCost():+g.want||0}, byOf=g=>g.by&&planOf(g)?planOf(g).key.slice(0,7):g.by;
+const buyTasks=()=>whole(S).flatMap(p=>p.tasks.filter(t=>t.buy?.length&&!t.done&&!t.got&&diff(today(),plus(p.key,t.off))<=7));
+const allIng=()=>[...S.dishes.flatMap(d=>d.ing),...S.projects.flatMap(p=>p.tasks.flatMap(t=>t.buy||[]))];
+const toIng=t=>{const known=new Map(allIng().map(i=>[i.n.toLowerCase(),i]));return parse(t).map(i=>({...i,a:known.get(i.n.toLowerCase())?.a??aisle(i.n),ah:known.get(i.n.toLowerCase())?.ah}))};
+const ingText=l=>(l||[]).map(i=>[i.q?nl(i.q):'',i.u,i.n].filter(Boolean).join(' ')).join('\n');
+const weekBudget=()=>{const v=sum(S.fix.filter(x=>/boodschap/i.test(x.n)));return v?v*12/52:0};
 function groceries(){
-  const m=new Map();
-  for(const k of days()){const d=S.week[k]&&!S.week[k].ok&&!S.week[k].in&&dish(S.week[k].d);if(d)for(const i of d.ing){const id=gid(i),o=m.get(id)||{id,n:i.n,u:i.u,a:i.a??4,q:0,ah:i.ah,for:new Set()};o.q+=i.q;o.for.add(d.n);m.set(id,o)}}
-  return[...m.values(),...S.extra.map(e=>({id:e.id,n:e.n,q:e.k||1,u:'',a:4,x:1,ah:e.ah,for:new Set()}))].map(o=>({...o,k:o.x?o.q:o.ah?packs(o.ah,o.q,o.u):1}));
+  const m=new Map(),add=(l,label,f=1,shop)=>{for(const i of l){const id=gid(i),o=m.get(id)||{id,n:i.n,u:i.u,a:i.a??4,q:0,ah:i.ah,for:new Set()};if(shop&&!i.u)o.c=(o.c||0)+(i.q||1);else o.q+=i.q*f;o.for.add(label);m.set(id,o)}};
+  for(const k of days()){const w=S.week[k],d=w&&!w.ok&&!w.in&&dish(w.d);if(d)add(d.ing,d.n,eaters(w)/2)}
+  for(const t of buyTasks())add(t.buy,t.n,1,1); // '4 pizza' bij een taak betekent vier verpakkingen
+  return[...m.values(),...S.extra.map(e=>({id:e.id,n:e.n,q:e.k||1,u:'',a:aisle(e.n),x:1,ah:e.ah,for:new Set()}))].map(o=>({...o,k:o.x?o.q:(o.c||0)+(o.q||!o.c?o.ah?packs(o.ah,o.q,o.u):1:0)}));
 }
 const listCost=g=>g.reduce((t,x)=>t+(x.ah?price(x.ah)*x.k:0),0);
 const cash=n=>'€ '+n.toLocaleString('nl-NL',{minimumFractionDigits:2,maximumFractionDigits:2});
-const chk=(on,a,l)=>`<button class="chk" role="checkbox" aria-checked="${!!on}" aria-label="${esc(l)}" data-a="${a}"><i></i></button>`;
-const head=(l,h,more='')=>`<header class="top"><div class="in"><div class="bar"><span>${l}${state?`<span class="soft" style="display:block;font-weight:400">${esc(state)}</span>`:''}</span><button class="who" data-a="set" aria-label="Namen en instellingen">${ava('a')}${ava('b')}</button></div>${h}</div>${more}</header>`;
-const hd=(t,a,l)=>`<div class="hd"><h2>${t}</h2>${a?`<button class="link" data-a="${a}">${l}</button>`:''}</div>`;
+// ---- bouwstenen ----
+const IC={plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',right:'<path d="M9 5l7 7-7 7"/>',left:'<path d="M15 5l-7 7 7 7"/>',down:'<path d="M5 9l7 7 7-7"/>',find:'<circle cx="11" cy="11" r="6.500"/><path d="M16 16l4 4"/>',swap:'<path d="M5 8h13l-3-3M19 16H6l3 3"/>',minus:'<path d="M5 12h14"/>',dice:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 15h.01M12 12h.01M15 9h.01M9 15h.01"/>'};
+const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+const chev='<span class="chev">'+ic('right')+'</span>';
+const TICK=`<span class="tick">${ic('check')}</span>`;
+const chk=(on,a,l)=>`<button class="chk" role="checkbox" aria-checked="${!!on}" aria-label="${esc(l)}" data-a="${a}">${TICK}</button>`;
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const nm=x=>(x.ah?x.ah.n:x.n).replace(/^AH /,'');
+const head=(t,h='')=>`<header class="top"><div class="in"><div class="bar"><div>${t}${state?`<span class="warn">${esc(state)}</span>`:''}</div><button class="duo" data-a="set" aria-label="Instellingen">${ava('a')}${ava('b')}</button></div>${h}</div></header>`;
+const sec=(t,a,l,n)=>`<div class="sec"><h2>${t}${n!=null?`<small class="num">${n}</small>`:''}</h2>${a?`<button class="link ic1" data-a="${a}">${ic('plus')}${l}</button>`:''}</div>`;
+const box=h=>`<div class="box">${h}</div>`;
+const doneBox=t=>box(`<div class="done"><span>${ic('check')}</span>${t}</div>`);
+const segs=(a,on,l,label)=>`<div class="seg" role="group" aria-label="${label}">${l.map(([k,n])=>`<button data-a="${a}:${k}" aria-pressed="${k==on}">${n}</button>`).join('')}</div>`;
+const every=n=>({1:'elke dag',7:'elke week',14:'elke 2 weken',30:'elke maand',90:'elk kwartaal',365:'elk jaar'})[n]||`elke ${n} dagen`;
+const emptyPlate=`<svg viewBox="0 0 200 200" aria-hidden="true"><g transform="rotate(-7 100 100)"><rect x="14" y="14" width="172" height="172" rx="5" fill="#fff"/>${[30,46,154,170].map(p=>`<path d="M${p} 14V186M14 ${p}H186" stroke="#2546c8" stroke-width="7" opacity=".62"/>`).join('')}</g><circle cx="104" cy="107" r="72" fill="#1b1830" opacity=".2"/><circle cx="100" cy="100" r="72" fill="#fff"/><circle cx="100" cy="100" r="71" fill="none" stroke="#d9d6e2" stroke-width="2"/><circle cx="100" cy="100" r="50" fill="#eceaf2"/><path d="M12 52v34q0 9 8 9v60M28 52v34q0 9-8 9M20 52v30" fill="none" stroke="#1b1830" stroke-width="5" stroke-linecap="round"/><path d="M181 155V52q-14 12-14 46h14" fill="none" stroke="#1b1830" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const boxPic='<svg viewBox="0 0 160 130" aria-hidden="true"><path d="M22 50L80 34l58 16v58l-58 18-58-18Z" fill="#d59a55"/><path d="M80 66v60l58-18V50Z" fill="#b97d3c"/><path d="M22 50l58 16 58-16-58-16Z" fill="#8a5a28"/><path d="M22 50L6 34l58-16 16 16Z" fill="#e8b472"/><path d="M138 50l16-16-58-16-16 16Z" fill="#dda562"/><path d="M92 24q4-18 18-16t10 20" fill="#3f8f4f"/><circle cx="66" cy="28" r="13" fill="#d1361f"/><path d="M40 78l18 5v14l-18-5Z" fill="#fff"/></svg>';
+// Ieder raam is een klus. Groen is bij, oranje is aan de beurt.
+function house(l){const n=Math.max(1,l.length),c=n<=4?2:n<=9?3:n<=16?4:5,r=Math.ceil(n/c),w=92/c,h=Math.min(w,62/r);
+  return`<svg viewBox="0 0 136 132" role="img" aria-label="${l.filter(x=>due(x)<=0).length} van de ${l.length} klussen aan de beurt"><path d="M96 14h14v28H96z" fill="#d1361f"/><path d="M68 6L4 52h128Z" fill="#2546c8"/><path d="M16 50h104v82H16z" fill="#fff"/>${l.map((x,i)=>{const d=due(x),q=1-d/x.ev,cx=22+(i%c)*w,cy=57+Math.floor(i/c)*h;return`<rect x="${cx+2}" y="${cy+1.500}" width="${w-4}" height="${h-4}" rx="3" fill="${d<=0?'#e8611a':q>.7?'#f0bb2c':'#7ccb9b'}"/><path d="M${cx+w/2} ${cy+1.500}v${h-4}" stroke="#fff" stroke-width="2"/>`}).join('')}</svg>`}
 
 // ---- schermen ----
-const evRow=(e,l)=>`<div class="row"><span class="day now" style="font-weight:600;font-size:15px">${e.f||'dag'}</span><span class="g"><b>${esc(e.n)}</b><span class="soft">${[l,e.all?'hele dag':e.e=='24:00'?'tot middernacht':'tot '+e.e].filter(Boolean).join(', ')}</span></span></div>`;
-let ptab='taken', mon=null, sel=null;
-function agenda(p){
+const evRow=(e,l)=>`<div class="row"><span class="time num">${e.f||'dag'}</span><span class="g"><b>${esc(e.n)}</b><span class="soft">${cap([l,e.all?'hele dag':e.e=='24:00'?'tot middernacht':'tot '+e.e].filter(Boolean).join(', '))}</span></span></div>`;
+let ptab='taken', mon=null, sel=null, openPh=new Map(), basket=false;
+function agenda(){
   mon=mon||today().slice(0,7);sel=sel||today();const first=mon+'-01',pad=(dt(first).getDay()+6)%7,n=new Date(+mon.slice(0,4),+mon.slice(5),0).getDate();
   const tasks=k=>whole(S).flatMap(q=>q.tasks.filter(t=>plus(q.key,t.off)==k).map(t=>[q,t])),big=k=>whole(S).filter(q=>q.key==k);
-  let c='';for(let i=0;i<pad;i++)c+='<span></span>';
+  let c='<span></span>'.repeat(pad);
   for(let i=0;i<n;i++){const k=plus(first,i),e=evs(k).length,t=tasks(k).length,b=big(k).length;c+=`<button data-a="pday:${k}" aria-pressed="${k==sel}" class="${k==today()?'now':''} ${b?'kd':''}" aria-label="${fmt(k,{day:'numeric',month:'long'})}, ${e} afspraken, ${t+b} taken">${i+1}<i>${e?'<u></u>':''}${t||b?'<u class="t"></u>':''}</i></button>`}
-  const e=evs(sel),t=tasks(sel);
-  return`<div class="hd"><button class="link" data-a="mon:-1" aria-label="Vorige maand">Vorige</button><h2>${fmt(first,{month:'long',year:'numeric'})}</h2><button class="link" data-a="mon:1" aria-label="Volgende maand">Volgende</button></div>
-  <div class="cal"><b>ma</b><b>di</b><b>wo</b><b>do</b><b>vr</b><b>za</b><b>zo</b>${c}</div><p class="soft leg"><u></u>Gedeelde agenda <u class="t"></u>Taak uit een plan</p>
-  <h2>${fmt(sel,{weekday:'long',day:'numeric',month:'long'})}</h2>${big(sel).map(q=>`<p style="padding:6px 0"><b>${esc(q.kn)}, ${esc(q.n)}</b></p>`).join('')}${e.map(x=>evRow(x)).join('')}${t.map(([q,x])=>taskRow(q,x)).join('')}${e.length+t.length+big(sel).length?'':'<p class="soft">Niets gepland.</p>'}
-  <p class="soft" style="margin-top:22px">${S.cal?esc(evState||'Afspraken komen uit jullie gedeelde agenda.'):'Koppel jullie gedeelde iOS-agenda bij de instellingen, rechtsboven.'}</p>`}
-const choreRow=c=>{const n=due(c),r=Math.max(.04,Math.min(1,1-n/c.ev));return`<div class="row">${chk(0,'chore:'+c.id,c.n+' gedaan')}<button class="g" data-a="editchore:${c.id}"><b>${esc(c.n)}</b><span class="soft">${n>0?'Weer '+rel(n):n==0?'Vandaag aan de beurt':'Toe aan een beurt'}, elke ${c.ev==7?'week':c.ev+' dagen'}</span><span class="rh" style="display:block"><i style="width:${r*100}%;background:var(--${n<=0?'late':r>.7?'mid':'ok'})"></i></span></button>${ava(c.w)}</div>`};
-const taskRow=(p,t,date=1)=>{const k=plus(p.key,t.off),n=diff(today(),k);return`<div class="row ${t.done?'off':''}">${chk(t.done,`task:${p.id}:${t.id}`,t.n)}<button class="g" data-a="edittask:${p.id}:${t.id}"><b>${esc(t.n)}</b><span class="soft"${!t.done&&n<0?' style="color:var(--red)"':''}>${t.done?short(k):n<0?'Had '+short(k)+' gemoeten':short(k)+(n<14?', '+rel(n):'')}${t.cost?', '+eur(t.cost):''}</span></button>${ava(t.w)}</div>`};
+  const e=evs(sel),t=tasks(sel),rows=big(sel).map(q=>`<div class="row"><span class="g"><b>${esc(q.kn)}</b><span class="soft">${esc(q.n)}</span></span></div>`).join('')+e.map(x=>evRow(x)).join('')+t.map(([q,x])=>taskRow(q,x)).join('')+(sel>=today()?dayChores(sel).map(choreRow).join(''):''),w=S.week[sel],md=w&&dish(w.d),plan=sel>=today()&&sel<=days()[6];
+  const meal=md||plan?`<button class="row" data-a="${plan?'day:'+sel:'go:eten:week'}"><span class="mini">${dayPic(sel)}</span><span class="g"><b>${md?esc(md.n):busy(sel).length?'Niet thuis':'Nog geen eten gekozen'}</b><span class="soft">${md?`${md.min} min, ${w.w=='s'?'samen koken':esc(S.names[w.w])+' kookt'}`:'Tik om te kiezen'}</span></span>${chev}</button>`:'';
+  return`<div style="height:16px"></div>${box(`<div class="mon"><button data-a="mon:-1" aria-label="Vorige maand">${ic('left')}</button><h2>${cap(fmt(first,{month:'long',year:'numeric'}))}</h2><button data-a="mon:1" aria-label="Volgende maand">${ic('right')}</button></div>
+  <div class="cal"><b>ma</b><b>di</b><b>wo</b><b>do</b><b>vr</b><b>za</b><b>zo</b>${c}</div><p class="soft leg"><u></u>Afspraak <u class="t"></u>Taak</p>`)}
+  ${sec(cap(fmt(sel,{weekday:'long',day:'numeric',month:'long'})))}${box(rows+meal||'<div class="row"><span class="soft">Niets gepland</span></div>')}
+  ${S.cal?(evState?`<p class="soft" style="margin:12px 4px">${esc(evState)}</p>`:''):`<div style="height:10px"></div>${box(`<button class="row" data-a="set"><span class="g"><b>Koppel jullie iOS-agenda</b><span class="soft">Dan staan afspraken hier en in het weekmenu</span></span>${chev}</button>`)}`}`}
+const choreRow=c=>{const n=due(c),left=Math.max(0,Math.min(1,n/c.ev)),L=113;return`<div class="row"><button class="chk" data-a="chore:${c.id}" aria-label="${esc(c.n)} gedaan"><svg class="ring" viewBox="0 0 42 42"><circle cx="21" cy="21" r="18" stroke="var(--line)"/><circle cx="21" cy="21" r="18" stroke="var(--${n<=0?'late':left<.3?'mid':'ok'})" stroke-dasharray="${n<=0?L:left*L} ${L}"/></svg>${ic('check')}</button><button class="g" data-a="editchore:${c.id}"><b>${esc(c.n)}</b><span class="soft">${n>0?cap(rel(n)):n==0?'Vandaag':n==-1?'Sinds gisteren':`Al ${-n} dagen`}, ${every(c.ev)}</span></button>${who(c.w)}</div>`};
+const who=w=>w=='s'?`<span class="duo" title="Samen">${ava('a')}${ava('b')}</span>`:ava(w);
+const taskRow=(p,t)=>{const k=plus(p.key,t.off),n=diff(today(),k);return`<div class="row ${t.done?'off':''}">${chk(t.done,`task:${p.id}:${t.id}`,t.n)}<button class="g" data-a="edittask:${p.id}:${t.id}"><b>${esc(t.n)}</b><span class="soft"${!t.done&&n<0?' style="color:var(--red)"':''}>${cap(t.done||n>13?short(k):n<0?'stond voor '+short(k):rel(n))}${t.cost?', '+eur(t.cost):''}${t.buy?.length&&!t.done?`, ${t.got?'spullen in huis':t.buy.length+' voor de lijst'}`:''}</span></button>${who(t.w)}</div>`};
+const dayLines=k=>{const l=[...evs(k).map(e=>`<span class="ev">${e.f?`<span class="num">${e.f}</span>`:''}${esc(e.n)}</span>`),...dayKeys(k).map(p=>`<span class="ev pl">${esc(p.kn)}</span>`),...dayTasks(k).map(([,t])=>`<span class="ev pl">${esc(t.n)}</span>`)];return l.slice(0,3).join('')+(l.length>3?`<span class="ev pl">en nog ${l.length-3}</span>`:'')};
+const dayPic=k=>{const w=S.week[k],d=w&&dish(w.d);return d?plate(d.art):busy(k).length?`<span class="hole busy">${ic('minus')}</span>`:`<span class="hole">${ic('plus')}</span>`};
 const V={
  vandaag(){
-  const t=today(),w=S.week[t],d=w&&dish(w.d),
-   ch=S.chores.filter(c=>due(c)<=0).sort((a,b)=>due(a)-due(b)),
-   ts=whole(S).flatMap(p=>p.tasks.filter(x=>!x.done&&diff(t,plus(p.key,x.off))<=10).map(x=>[p,x])),
-   tm=S.week[plus(t,1)],td=tm&&dish(tm.d),left=groceries().filter(g=>!S.got[g.id]).length;
-  return head(fmt(t,{weekday:'long',day:'numeric',month:'long'}),`<div class="dish">${d?plate(d.art,1)+`<h1>${esc(d.n)}</h1><p class="soft">${w.ok?'Gekookt, eet smakelijk':`${d.min} minuten, ${w.w=='s'?'jullie koken samen':esc(S.names[w.w])+' kookt'}`}</p><div class="acts">${w.ok?'':'<button class="btn" data-a="cooked">Gekookt</button>'}<button class="btn alt" data-a="day:${t}">Iets anders</button></div>`:`<h1>Wat eten we vandaag?</h1><div class="acts"><button class="btn" data-a="day:${t}">Kies een gerecht</button></div>`}</div>`)
-  +`<div class="in">${conf?'':'<div class="note"><b>Nog alleen op deze telefoon</b><p class="soft" style="color:var(--soft)">Koppel de database om samen te delen.</p><div class="acts"><button class="btn" data-a="share">Samen delen</button></div></div>'}${hd('Aan de beurt')}${ch.map(choreRow).join('')+ts.map(([p,x])=>taskRow(p,x)).join('')||'<p class="soft">Niets. Ga lekker zitten.</p>'}
-  ${[0,1].flatMap(i=>evs(plus(t,i)).map(e=>[i,e])).length?hd('Agenda')+[0,1].flatMap(i=>evs(plus(t,i)).map(e=>evRow(e,i?'Morgen':'Vandaag'))).join(''):''}
-  ${hd('Straks')}<button class="row" data-a="go:eten:lijst"><span class="g"><b>Boodschappen</b><span class="soft">${left?`Nog ${left} dingen op de lijst`:'Alles is in huis'}</span></span></button>
-  <button class="row" data-a="day:${plus(t,1)}"><span class="g"><b>Morgen: ${td?esc(td.n):busy(plus(t,1)).length?'avond is bezet':'nog niets gekozen'}</b><span class="soft">${td?(tm.w=='s'?'Samen koken':esc(S.names[tm.w])+' kookt'):'Tik om te kiezen'}</span></span></button></div>`},
+  const t=today(),w=S.week[t],d=w&&dish(w.d),ch=S.chores.filter(c=>due(c)<=0).sort((a,b)=>due(a)/a.ev-due(b)/b.ev),
+   ts=whole(S).flatMap(p=>p.tasks.filter(x=>!x.done&&diff(t,plus(p.key,x.off))<=7).map(x=>[p,x])).sort((a,b)=>plus(a[0].key,a[1].off)<plus(b[0].key,b[1].off)?-1:1),
+   all=[...ch.map(choreRow),...ts.map(([p,x])=>taskRow(p,x))],g=groceries(),left=g.filter(x=>!S.got[x.id]),ev=[0,1].flatMap(i=>evs(plus(t,i)).map(e=>evRow(e,i?'morgen':'')));
+  return head(`<span class="when">${fmt(t,{weekday:'long',day:'numeric',month:'long'})}</span>`,`<div class="hero">${d?plate(d.art,1)+`<h1>${esc(d.n)}</h1><p class="soft">${w.ok?'Eet smakelijk!':`${d.min} minuten, ${w.w=='s'?'jullie koken samen':esc(S.names[w.w])+' kookt'}`}</p><div class="acts mid">${w.ok?'':`<button class="btn" data-a="cooked">${ic('check')}Gekookt</button>`}<button class="btn alt" data-a="day:${t}">Iets anders</button></div>`
+   :emptyPlate+`<h1>Wat eten we vandaag?</h1><div class="acts mid"><button class="btn" data-a="day:${t}">Kies een gerecht</button><button class="btn alt" data-a="surprise">${ic('dice')}Verras ons</button></div>`}</div>
+   <div class="strip">${days().map((k,i)=>`<button data-a="day:${k}" class="${i?'':'on'}" aria-label="${fmt(k,{weekday:'long',day:'numeric',month:'long'})}, ${esc(dish(S.week[k]?.d)?.n||'nog niets gekozen')}">${dayPic(k)}${fmt(k,{weekday:'short'})}</button>`).join('')}</div>`)
+  +`<div class="in">${conf?'':`<div style="height:16px"></div>${box(`<button class="row" data-a="share"><span class="g"><b>Deel dit met je partner</b><span class="soft">Nu staat alles alleen op deze telefoon</span></span>${chev}</button>`)}`}
+  ${ev.length?sec('Agenda')+box(ev.join('')):''}
+  ${sec('Te doen',null,null,all.length||null)}${all.length?box(all.slice(0,5).join('')+(all.length>5?`<button class="row foot" data-a="go:${ch.length>4?'huis':'plannen'}"><span class="g"><b style="color:var(--blue)">Nog ${all.length-5} bekijken</b></span></button>`:'')):doneBox('Alles is gedaan')}
+  ${sec('Boodschappen')}${g.length?box(`<button class="row" data-a="go:eten:lijst"><span class="g"><b>${left.length?`Nog ${left.length} ${left.length==1?'product':'producten'}`:'Alles ligt in het mandje'}</b><span class="soft num">${left.length?'Ongeveer '+cash(listCost(left)):'Tik om af te ronden'}</span><span class="pr" style="margin-top:9px"><i style="width:${100-left.length/g.length*100}%"></i></span></span>${chev}</button>`):box(`<button class="row" data-a="go:eten:lijst"><span class="g"><b>De lijst is leeg</b><span class="soft">Plan gerechten of voeg zelf iets toe</span></span>${chev}</button>`)}</div>`},
  eten(){
-  const seg=`<div class="seg" role="group" aria-label="Onderdeel">${[['week','Week'],['lijst','Boodschappen'],['gerecht','Gerechten']].map(([k,l])=>`<button data-a="sub:${k}" aria-pressed="${sub==k}">${l}</button>`).join('')}</div>`;
-  let h,b;
-  if(sub=='week'){const ds=days().map(k=>S.week[k]&&dish(S.week[k].d)).filter(Boolean);
-   h=`<h1>Weekmenu</h1><p class="soft">${ds.length} avonden gepland, ${eur(Math.round(listCost(groceries())))} aan boodschappen</p>`;
-   b=days().map((k,i)=>{const w=S.week[k],d=w&&dish(w.d);return`<button class="row" data-a="day:${k}"><span class="day ${i?'':'now'}">${fmt(k,{weekday:'short'})}<b>${dt(k).getDate()}</b></span>${d?`<span class="mini">${plate(d.art)}</span>`:''}<span class="g"><b>${d?esc(d.n):busy(k).length?'Avond is bezet':'Nog niets gepland'}</b><span class="soft">${d?`${d.min} min, ${+d.e} g eiwit p.p.`:busy(k).length?'Niet koken':'Tik om te kiezen'}</span>${evs(k).map(e=>`<span class="ev">${e.f} ${esc(e.n)}</span>`).join('')}${w&&w.in?'<span class="soft" style="display:block">Alles in huis</span>':''}</span>${d?ava(w.w):''}</button>`}).join('')+'<div class="acts"><button class="btn" data-a="fill">Vul de week voor ons</button></div>'}
-  if(sub=='lijst'){const g=groceries(),open=g.filter(x=>!S.got[x.id]),l=open.length,ah=open.filter(x=>x.ah);
-   h=`<h1>Boodschappen</h1><p class="soft">${l?`Nog ${l} van de ${g.length} producten, ongeveer ${cash(listCost(open))}`:'Alles afgevinkt'}</p>`;
-   b=`<div class="acts" style="justify-content:start;margin-top:18px"><button class="btn" data-a="pick:add">Product toevoegen</button>${ah.length?`<a class="btn alt" target="_blank" rel="noopener" href="https://www.ah.nl/mijnlijst/add-multiple?${ah.map(x=>`p=${+x.ah.i}:${+x.k}`).join('&amp;')}">Zet op Mijn lijst bij AH</a>`:''}</div>`+AISLES.map((a,i)=>{const r=g.filter(x=>x.a==i).sort((x,y)=>!!S.got[x.id]-!!S.got[y.id]);return r.length?`<h2>${a}</h2>`+r.map(x=>`<div class="row ${S.got[x.id]?'off':''}">${chk(S.got[x.id],'got:'+x.id,x.n)}<button class="g" data-a="pick:${x.x?'x':'r'}:${esc(x.x?x.id:x.n)}"><b>${x.k>1?`<span class="num">${x.k}×</span> `:''}${esc(x.ah?x.ah.n:x.n)}</b><span class="soft">${x.ah?esc(x.ah.s):x.q&&!x.x?`${nl(+x.q.toFixed(1))} ${esc(x.u)}`:'Kies een product'}${x.for.size?', voor '+esc([...x.for].join(' en ')):''}</span></button>${x.ah?`<b class="num">${cash(price(x.ah)*x.k)}</b>`:''}</div>`).join(''):''}).join('')+`<div class="acts">${l<g.length?'<button class="btn" data-a="bought">Klaar met boodschappen</button><button class="btn alt" data-a="uncheck">Vinkjes weghalen</button>':''}</div><p class="soft" style="margin-top:22px">${ahDate?`Prijzen van ${fmt(ahDate,{day:'numeric',month:'long'})}, zonder bonus. `:''} Tik op een product om een ander te kiezen.</p>`}
-  if(sub=='gerecht'){h=`<h1>Onze gerechten</h1><p class="soft">Hieruit wordt de week gevuld</p>`;
-   b=hd(S.dishes.length+' gerechten','newdish','Nieuw gerecht')+S.dishes.map(d=>`<button class="row" data-a="editdish:${d.id}"><span class="mini">${plate(d.art)}</span><span class="g"><b>${esc(d.n)}</b><span class="soft">${d.min} min, ongeveer ${cash(dishCost(d))}, ${+d.e} g eiwit p.p.</span></span></button>`).join('')}
-  return head('Eten',h+seg)+`<div class="in">${b}</div>`},
+  const tabs=segs('sub',sub,[['week','Week'],['lijst','Boodschappen'],['gerecht','Gerechten']],'Onderdeel');let b;
+  if(sub=='week'){const n=days().filter(k=>S.week[k]&&dish(S.week[k].d)).length,hole=days().some(k=>!S.week[k]&&!busy(k).length);
+   b=`<div style="height:16px"></div>${box(days().map((k,i)=>{const w=S.week[k],d=w&&dish(w.d),z=busy(k).length;return`<button class="row ${i?'':'now'}" data-a="day:${k}"><span class="day">${fmt(k,{weekday:'short'})}<b>${dt(k).getDate()}</b></span><span class="mini">${dayPic(k)}</span><span class="g">${d?`<b>${esc(d.n)}</b><span class="soft">${w.ok?'Gekookt':`${d.min} min${eaters(w)!=2?`, ${eaters(w)} eters`:''}${w.in?', alles in huis':eaters(w)!=2?'':`, ${+d.e} g eiwit`}`}</span>`:`<b style="color:var(--soft);font-weight:500">${z?'Niet thuis':'Kies een gerecht'}</b>`}${dayLines(k)}</span>${d?who(w.w):''}</button>`}).join(''))}
+   <div class="acts eq"><button class="btn ${hole?'':'alt'}" data-a="fill">${ic('dice')}${hole?(n?'Vul de lege dagen':'Vul de week voor ons'):'Hussel de week'}</button></div>${n?(()=>{const c=listCost(groceries()),wb=weekBudget();return`<div style="height:14px"></div>`+box(`<button class="row" data-a="sub:lijst"><span class="g"><b class="num">${cash(c)} aan boodschappen</b>${wb?`<span class="soft num">${c>wb?`${cash(c-wb)} boven`:`${cash(wb-c)} onder`} jullie weekbudget van ${eur(Math.round(wb))}</span><span class="pr" style="margin-top:9px"><i style="width:${Math.min(100,c/wb*100)}%;background:var(--${c>wb?'late':'ok'})"></i></span>`:'<span class="soft">Bekijk de lijst</span>'}</span>${chev}</button>`)})():''}`}
+  if(sub=='lijst'){const g=groceries(),open=g.filter(x=>!S.got[x.id]),bin=g.filter(x=>S.got[x.id]),ah=open.filter(x=>x.ah);
+   const row=x=>{const on=!!S.got[x.id];return`<div class="row gro ${on?'off':''}"><button class="t" role="checkbox" aria-checked="${on}" data-a="got:${esc(x.id)}">${TICK}<span class="g"><b>${x.k>1?`<span class="cnt num">${x.k}×</span>`:''}${esc(nm(x))}</b><span class="soft">${[x.ah?x.ah.s:x.q&&!x.x?`${nl(+x.q.toFixed(1))} ${x.u}`.trim():'',x.for.size?[...x.for].join(' en '):''].filter(Boolean).map(esc).join(', ')}</span></span>${x.ah?`<span class="num">${cash(price(x.ah)*x.k)}</span>`:''}</button><button class="dots" data-a="pick:${x.x?'x':'r'}:${esc(x.x?x.id:x.n)}" aria-label="${esc(nm(x))} wijzigen">${ic('swap')}</button></div>`};
+   b=`<div class="find"><label>${ic('find')}<input id="pq" type="search" autocomplete="off" enterkeyhint="search" aria-label="Zoek een product bij Albert Heijn" placeholder="Voeg iets toe"></label><button class="link" data-a="endfind">Klaar</button></div><p class="soft" id="pmsg" role="status" style="margin:2px 4px 10px;color:var(--ok);font-weight:650"></p><div id="pres"></div><div class="list">
+   ${g.length?`<div class="sp num" style="margin:4px 4px 0"><b>${open.length?`Nog ${open.length} van de ${g.length}`:'Alles ligt in het mandje'}</b><span class="soft">${open.length?'ongeveer '+cash(listCost(open)):''}</span></div>`:box(`<div class="empty">${emptyPlate}<h2>Nog niets nodig</h2><p>Plan een paar gerechten, dan komen de ingrediënten hier vanzelf te staan.</p><button class="btn" data-a="sub:week">Naar het weekmenu</button></div>`)}
+   ${AISLES.map((a,i)=>{const r=open.filter(x=>x.a==i);return r.length?sec(a,null,null,r.length)+box(r.map(row).join('')):''}).join('')}
+   ${bin.length?`<div style="height:22px"></div>${box(`<button class="row" data-a="basket" aria-expanded="${basket}"><span class="g"><b>In het mandje</b><span class="soft">${bin.length} ${bin.length==1?'product':'producten'}</span></span><span class="chev">${ic(basket?'down':'right')}</span></button>${basket?bin.map(row).join(''):''}`)}<div class="acts eq"><button class="btn" data-a="bought">Klaar met boodschappen</button></div>`:''}
+   ${ah.length?`<div style="height:22px"></div>${box(`<a class="row" style="color:inherit;text-decoration:none" target="_blank" rel="noopener" href="https://www.ah.nl/mijnlijst/add-multiple?${ah.map(x=>`p=${+x.ah.i}:${+x.k}`).join('&amp;')}"><span class="g"><b>Zet op Mijn lijst bij Albert Heijn</b><span class="soft">Om te bestellen of in de AH-app te gebruiken</span></span>${chev}</a>`)}`:''}
+   ${g.length&&ahDate?`<p class="soft" style="margin:12px 4px">Prijzen van ${fmt(ahDate,{day:'numeric',month:'long'})}, zonder bonus.</p>`:''}</div>`}
+  if(sub=='gerecht')b=`<div style="height:16px"></div><div class="tiles">${S.dishes.map(d=>`<button class="tile" data-a="editdish:${d.id}">${plate(d.art)}<b>${esc(d.n)}</b><span class="soft num">${d.min} min, ${cash(dishCost(d))}</span></button>`).join('')}<button class="tile new" data-a="newdish">${ic('plus')}<b>Nieuw gerecht</b></button></div>`;
+  return head(`<h1>Eten</h1>`,tabs)+`<div class="in">${b}</div>`},
  huis(){
-  const n=S.chores.filter(c=>due(c)<=0).length;
-  return head('Huis',`<h1>${n==0?'Het huis is bij':n==1?'Eén klus is aan de beurt':n+' klussen aan de beurt'}</h1><p class="soft">Vink af en het ritme begint opnieuw</p>`)+
-  `<div class="in">${['Schoonmaak','Onderhoud'].map((k,i)=>hd(k,'newchore:'+k,'Toevoegen')+S.chores.filter(c=>c.k==k).sort((a,b)=>due(a)/a.ev-due(b)/b.ev).map(choreRow).join('')).join('')}</div>`},
+  const l=S.chores.slice().sort((a,b)=>due(a)-due(b)),now=l.filter(c=>due(c)<=0),soon=l.filter(c=>due(c)>0&&due(c)<=7),later=l.filter(c=>due(c)>7);
+  return head('<h1>Huis</h1>',l.length?`<div class="homehead"><div><p class="big" style="font-size:40px">${now.length?now.length+(now.length==1?' klus':' klussen'):'Helemaal bij'}</p><p class="soft" style="margin-top:4px">${now.length?'aan de beurt':soon.length?`Eerstvolgende: ${esc(l[0].n.toLowerCase())}, ${rel(due(l[0]))}`:'Deze week niets te doen'}</p></div>${house(S.chores)}</div>`:'')+
+  `<div class="in">${l.length?'':`<div style="height:16px"></div>`+box(`<div class="empty">${house([])}<h2>Nog geen klussen</h2><p>Geef iets een ritme, zoals elke week de badkamer. Je ziet dan vanzelf wat aan de beurt is.</p><button class="btn" data-a="newchore:Schoonmaak">Eerste klus</button></div>`)}
+  ${[['Nu',now],['Deze week',soon],['Later',later]].filter(x=>x[1].length).map(([t,r],i)=>sec(t,i?null:'newchore:Schoonmaak','Klus')+box(r.map(choreRow).join(''))).join('')}</div>`},
  plannen(){
-  const p=whole(S).find(x=>x.id==cur)||whole(S)[0];
-  if(!p)return head('Plannen','<h1>Nog geen plan</h1><div class="acts" style="justify-content:start"><button class="btn" data-a="newproj">Nieuw plan</button></div>')+`<div class="in"></div>`;
-  const n=diff(today(),p.key),dn=p.tasks.filter(t=>t.done).length,cost=p.tasks.reduce((m,t)=>m+(+t.cost||0),0);
-  return head('Plannen',(whole(S).length>1?`<div class="seg" style="margin:0 0 16px">${whole(S).map(x=>`<button data-a="proj:${x.id}" aria-pressed="${x==p}">${esc(x.n)}</button>`).join('')}</div>`:'')+
-   `<h1>${esc(p.n)}</h1><p class="big num">${n>0?n+' dagen':n==0?'Vandaag':-n+' dagen na'}</p><p class="soft">${n>0?'tot '+esc(p.kn.toLowerCase()):esc(p.kn)}, ${fmt(p.key,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p>
-   <div class="rh" style="height:14px;border-radius:7px;background:light-dark(#fff,#2c2208);margin:16px 0 8px"><i style="width:${p.tasks.length?dn/p.tasks.length*100:0}%;background:var(--blue)"></i></div><div class="sp"><span>${dn} van ${p.tasks.length} klaar</span><b>${eur(cost)} begroot</b></div>
-   <div class="acts" style="justify-content:start"><button class="btn" data-a="editproj:${p.id}">Datum verschuiven</button><button class="btn alt" data-a="newproj">Nieuw plan</button></div><div class="seg" role="group" aria-label="Weergave"><button data-a="ptab:taken" aria-pressed="${ptab=='taken'}">Taken</button><button data-a="ptab:agenda" aria-pressed="${ptab=='agenda'}">Agenda</button></div>`)+
-  `<div class="in">${ptab=='agenda'?agenda(p):p.phases.map((f,i)=>hd(esc(f),`newtask:${p.id}:${i}`,'Taak erbij')+(p.tasks.filter(t=>t.ph==i).sort((a,b)=>a.off-b.off).map(t=>taskRow(p,t)).join('')||'<p class="soft">Nog geen taken.</p>')).join('')}</div>`},
+  const ps=whole(S),p=ps.find(x=>x.id==cur)||ps[0],sw=segs('ptab',ptab,[['taken','Plannen'],['agenda','Agenda']],'Weergave');
+  if(ptab=='agenda')return head('<h1>Plannen</h1>',sw)+`<div class="in">${agenda()}</div>`;
+  if(!p)return head('<h1>Plannen</h1>',sw)+`<div class="in"><div style="height:16px"></div>${box(`<div class="empty">${boxPic}<h2>Iets groots op komst?</h2><p>Kies een datum en verdeel de taken. Schuift de datum, dan schuift alles mee.</p></div><button class="row" data-a="newproj:move"><span class="g"><b>Verhuizing</b><span class="soft">Begint met vijftien taken</span></span>${chev}</button><button class="row" data-a="newproj:leeg"><span class="g"><b>Iets anders</b><span class="soft">Begint leeg</span></span>${chev}</button>`)}</div>`;
+  const n=diff(today(),p.key),dn=p.tasks.filter(t=>t.done).length,cost=p.tasks.reduce((m,t)=>m+(+t.cost||0),0),first=p.phases.findIndex((_,i)=>p.tasks.some(t=>t.ph==i&&!t.done));
+  return head('<h1>Plannen</h1>',sw)+`<div class="in"><div class="tabs">${ps.map(x=>`<button data-a="proj:${x.id}" aria-pressed="${x==p}" style="${x==p?'':'background:var(--card)'}">${esc(x.n)}</button>`).join('')}<button data-a="newproj:leeg" style="background:var(--card);color:var(--blue)">Nieuw plan</button></div><div style="height:14px"></div>
+   ${box(`<button style="display:block;width:100%;padding:18px 16px" data-a="editproj:${p.id}"><span class="sp"><span class="big num" style="font-size:46px">${n>0?n:n==0?'Nu':-n}<span style="font-size:22px;letter-spacing:0"> ${n==0?'':Math.abs(n)==1?'dag':'dagen'}${n<0?' geleden':''}</span></span><span class="link">Wijzig</span></span><span class="soft" style="display:block;margin:4px 0 14px">${esc(p.kn)}, ${fmt(p.key,{weekday:'short',day:'numeric',month:'long',year:'numeric'})}</span><span class="pr"><i style="width:${p.tasks.length?dn/p.tasks.length*100:0}%"></i></span><span class="sp soft num" style="margin-top:8px"><span>${dn} van ${p.tasks.length} klaar</span><span>${cost?eur(cost)+' begroot':''}</span></span></button>${(()=>{const g=S.goals.find(g=>g.pid==p.id);return g?`<button class="row foot" data-a="editgoal:${g.id}"><span class="g"><b class="num">${eur(+g.have)} gespaard van ${eur(wantOf(g))}</b><span class="soft num">${g.m?eur(+g.m)+' per maand':'Nog geen inleg'}</span></span>${chev}</button>`:`<button class="row foot" data-a="saveplan:${p.id}"><span class="g"><b>Spaar voor dit plan</b><span class="soft">Reken uit wat jullie per maand opzij leggen</span></span>${chev}</button>`})()}`)}
+   ${p.phases.map((f,i)=>{const t=p.tasks.filter(t=>t.ph==i).sort((a,b)=>a.done-b.done||a.off-b.off),d=t.filter(x=>x.done).length,k=p.id+i,o=openPh.get(k)??(i==first||!p.tasks.length);return`<div style="height:12px"></div>${box(`<button class="row" data-a="ph:${p.id}:${i}" aria-expanded="${o}"><span class="g"><b style="font:650 19px Gabarito,sans-serif">${esc(f)}</b><span class="soft num">${t.length?d==t.length?'Klaar':`${d} van ${t.length} klaar`:'Nog geen taken'}</span></span><span class="chev">${ic(o?'down':'right')}</span></button>${o?t.map(x=>taskRow(p,x)).join('')+`<button class="row" data-a="newtask:${p.id}:${i}" style="color:var(--blue)">${ic('plus')}<b>Taak toevoegen</b></button>`:''}`)}`}).join('')}</div>`},
  geld(){
   const J=S.joint,inc=J.a+J.b,fix=sum(S.fix),sv=S.goals.reduce((n,g)=>n+(+g.m||0),0),free=inc-fix-sv,tot=Math.max(inc,fix+sv)||1,mk=today().slice(0,7),pd=S.paid[mk]||{};
-  const parts=[['Vaste lasten',fix,'--ink'],['Sparen',sv,'--blue'],['Speling',Math.max(0,free),'--ok']];
-  return head('Geld',`<p class="soft">Gezamenlijke rekening, per maand</p><p class="big num">${eur(inc)}</p>
-   <div class="put num" style="grid-template-columns:${inc?`minmax(118px,${J.a}fr) minmax(118px,${J.b}fr)`:'1fr 1fr'}">${['a','b'].map(w=>`<span class="${w}">${esc(S.names[w])}<b>${eur(J[w])}</b></span>`).join('')}</div>
-   <div class="split" style="margin-top:3px">${parts.map(([,v,c])=>`<i style="width:${v/tot*100}%;background:var(${c})"></i>`).join('')}</div>
-   <div class="key num">${parts.map(([l,v,c])=>`<span><i style="background:var(${c})"></i>${l}<b>${eur(v)}</b></span>`).join('')}</div>
-   ${free<0?`<p style="margin-top:12px"><b>Jullie komen ${eur(-free)} per maand tekort. Leg meer in of spaar minder.</b></p>`:''}
-   <div class="acts" style="justify-content:start"><button class="btn" data-a="joint">Inleg afspreken</button></div>`)+
-  `<div class="in">${hd('Inleg van '+fmt(today(),{month:'long'}))}${['a','b'].map(w=>`<div class="row">${chk(pd[w],'paid:'+w,S.names[w]+' heeft gestort')}<span class="g"><b>${esc(S.names[w])}</b><span class="soft">${pd[w]?'Gestort':'Nog overmaken'}</span></span><b class="num">${eur(J[w])}</b></div>`).join('')}</div>`+
-  `<div class="in">${hd('Spaardoelen','newgoal','Nieuw doel')}${S.goals.map(g=>{const w=g.plan?planCost():+g.want,l=Math.max(0,w-g.have),m=g.m>0?Math.ceil(l/g.m):null,e=new Date();e.setDate(1);e.setMonth(e.getMonth()+(m||0));
-   return`<button class="goal" data-a="editgoal:${g.id}"><span class="sp"><h3>${esc(g.n)}</h3><b class="num">${eur(+g.have)} van ${eur(w)}</b></span><span class="rh" style="display:block;margin:10px 0"><i style="width:${Math.min(100,w?g.have/w*100:100)}%"></i></span><span class="soft">${l==0?'Gehaald':m==null?'Nog geen maandelijkse inleg':`${eur(+g.m)} per maand, klaar in ${e.toLocaleDateString('nl-NL',{month:'long',year:'numeric'})}`}${g.plan?'. Bedrag volgt uit jullie plannen':''}</span></button>`}).join('')}
-  ${[['fix','Vaste lasten',fix]].map(([k,l,t])=>hd(l,'newmoney:'+k,'Toevoegen')+'<p class="soft">Gaan van de gezamenlijke rekening af</p>'+S[k].slice().sort((a,b)=>b.v-a.v).map(x=>`<button class="row" style="min-height:52px" data-a="editmoney:${k}:${x.id}"><span class="g">${esc(x.n)}</span><b class="num">${eur(+x.v)}</b></button>`).join('')+`<div class="sp" style="padding:14px 0"><b>Totaal per maand</b><b class="num">${eur(t)}</b></div>`).join('')}</div>`}
+  const parts=[['Vaste lasten',fix,'light-dark(#1b1830,#8d86a8)'],['Sparen',sv,'var(--ok)'],['Speling',Math.max(0,free),'light-dark(#fff,#4d4568)']],start=!inc||!S.fix.length;
+  const step=(y,i,t,s,a)=>`<button class="row" data-a="${a}"><span class="no ${y?'y':''}">${y?ic('check'):i}</span><span class="g"><b>${t}</b><span class="soft">${s}</span></span>${chev}</button>`;
+  return head('<h1>Geld</h1>',start?'<p style="font-size:17px;margin-top:2px;max-width:32ch">Wat leggen jullie samen in, en waar gaat het heen?</p>':`<p class="big num" style="margin-top:4px">${eur(inc)}</p><p class="soft" style="margin-top:4px">samen per maand op de gezamenlijke rekening</p>
+   <div class="pot num"><div>${['a','b'].map(w=>`<span class="${w}" style="flex:${Math.max(J[w],inc*.32)} 0 0">${esc(S.names[w])}<b>${eur(J[w])}</b></span>`).join('')}</div><div class="split">${parts.filter(p=>p[1]).map(([,v,c])=>`<i style="flex:${v/tot} 0 0;background:${c}"></i>`).join('')}</div></div>`)+
+  `<div class="in"><div style="height:16px"></div>${start?box(`<div class="steps">${step(S.fix.length,1,'Zet jullie vaste lasten erin',S.fix.length?eur(fix)+' per maand':'Huur, energie, boodschappen','newmoney:fix')}${step(S.goals.length,2,'Kies waar je voor spaart',S.goals.length?eur(sv)+' per maand':'Bijvoorbeeld de verhuizing','newgoal')}${step(inc,3,'Spreek de inleg af','Ieder de helft of naar salaris','joint')}</div>`):
+   box(`<div class="key num" style="padding:6px 0">${parts.map(([l,v,c])=>`<div class="row" style="min-height:46px"><i style="background:${c}"></i><span class="g">${l}</span><b>${eur(v)}</b></div>`).join('')}</div><button class="row" data-a="joint" style="color:var(--blue)"><b class="g">Inleg aanpassen</b></button>`)+(free<0?`<p class="err" style="margin:12px 4px">Jullie komen ${eur(-free)} per maand tekort. Leg meer in of spaar minder.</p>`:'')+
+   sec('Inleg van '+fmt(today(),{month:'long'}))+(pd.a&&pd.b?doneBox('Jullie hebben allebei gestort'):'')+(pd.a&&pd.b?'<div style="height:10px"></div>':'')+box(['a','b'].map(w=>`<button class="row" role="checkbox" aria-checked="${!!pd[w]}" data-a="paid:${w}">${TICK}<span class="g"><b>${esc(S.names[w])}</b><span class="soft">${pd[w]?'Gestort':'Nog overmaken'}</span></span><b class="num">${eur(J[w])}</b></button>`).join(''))}
+  ${start&&!S.goals.length?'':sec('Sparen','newgoal','Doel')+S.goals.map(g=>{const w=wantOf(g),by=byOf(g),l=Math.max(0,w-g.have),m=g.m>0?Math.ceil(l/g.m):null;
+   return`<button class="goal" data-a="editgoal:${g.id}"><span class="sp"><h3>${esc(g.n)}</h3><b class="num">${eur(+g.have)}</b></span><span class="pr"><i style="width:${Math.min(100,w?g.have/w*100:100)}%"></i></span><span class="sp soft num"><span>${l==0?'Gehaald!':m==null?'Nog geen inleg':by&&ymDiff(by,ymAdd(ymNow(),m))>0?`${eur(perMonth(l,by>ymNow()?by:ymAdd(ymNow(),1)))} p.m. nodig voor ${ymText(by)}`:`${eur(+g.m)} p.m., klaar in ${ymText(ymAdd(ymNow(),m))}`}</span><span>van ${eur(w)}</span></span></button>`}).join('')+(S.goals.length?'':box('<div class="row"><span class="soft">Nog geen spaardoel</span></div>'))}
+  ${start&&!S.fix.length?'':sec('Vaste lasten','newmoney:fix','Post')+box(S.fix.slice().sort((a,b)=>b.v-a.v).map(x=>`<button class="row" style="min-height:54px" data-a="editmoney:fix:${x.id}"><span class="g">${esc(x.n)}</span><b class="num">${eur(+x.v)}</b></button>`).join('')+`<div class="row"><b class="g">Totaal per maand</b><b class="num">${eur(fix)}</b></div>`)}</div>`}
 };
 const TABS=[['vandaag','Vandaag','<path d="M4 11l8-7 8 7v9H4zM10 20v-6h4v6"/>'],['eten','Eten','<path d="M7 3v18M4 3v5a3 3 0 006 0V3M17 21V3c-3 2-4 5-4 10h4"/>'],['huis','Huis','<path d="M14 3l-3 9M7 12h9l2 9H5zM10 17v4M14 17v4"/>'],['plannen','Plannen','<path d="M4 5h16v16H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/>'],['geld','Geld','<circle cx="12" cy="12" r="9"/><path d="M15.500 8.500a4.500 4.500 0 100 7M7 11h6M7 13.500h6"/>']];
-function render(){
-  const f=document.activeElement?.dataset?.a;
-  $('app').innerHTML=V[tab]();
-  $('tabs').innerHTML=TABS.map(([k,l,i])=>`<a href="#${k}" ${k==tab?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${i}</svg>${l}</a>`).join('');
+let later=false;
+function render(force){
+  // Tijdens het zoeken niet verversen, anders klapt het toetsenbord dicht.
+  if(!force&&document.body.classList.contains('searching')){later=true;return}later=false;
+  const f=document.activeElement?.dataset?.a,tx=document.querySelector('.tabs')?.scrollLeft;
+  $('app').innerHTML=V[tab]();if(tx)document.querySelector('.tabs')?.scrollTo(tx,0);
+  $('tabs').innerHTML=TABS.map(([k,l,i])=>`<a href="#${k}" ${k==tab?'aria-current="page"':''}><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${i}</svg></span>${l}</a>`).join('');
   if(f)[...document.querySelectorAll('[data-a]')].find(e=>e.dataset.a==f)?.focus({preventScroll:true});
 }
-function route(){if(!S)return;const h=location.hash.slice(1),n=V[h]?h:'vandaag';if(n!=tab)scrollTo(0,0);tab=n;render()}
+function endFind(){document.body.classList.remove('searching');document.activeElement?.blur();render(1)}
+function route(){if(!S)return;const h=location.hash.slice(1),n=V[h]?h:'vandaag';document.body.classList.remove('searching');if(n!=tab)scrollTo(0,0);tab=n;render()}
 
 // ---- formulieren ----
 let done,remove,calc;
-const WHO=()=>[['a',S.names.a],['b',S.names.b],['s','Samen']];
-function sheet(title,fields,ok,del){
-  done=ok;remove=del;
-  $('sheet').innerHTML=`<form data-f="sheet"><h2 style="margin:0">${esc(title)}</h2>${fields.map(([id,l,v,t,o])=>`<label>${esc(l)}${t=='sel'?`<select name="${id}">${o.map(([k,n])=>`<option value="${esc(k)}" ${k==v?'selected':''}>${esc(n)}</option>`).join('')}</select>`:t=='area'?`<textarea name="${id}" rows="6">${esc(v)}</textarea>`:`<input name="${id}" value="${esc(v)}" autocomplete="off" ${t=='num'?'type="text" inputmode="decimal"':t=='date'?'type="date" required':t=='opt'?'':'required'}>`}</label>`).join('')}<div class="acts"><button class="btn">Bewaar</button><button type="button" class="btn alt" data-a="close">Annuleer</button>${del?'<button type="button" class="del" data-a="remove">Verwijder</button>':''}</div></form>`;
-  $('sheet').showModal();
-}
+const sh=t=>`<div class="sh"><h2>${esc(t)}</h2><button type="button" class="x" data-a="close" aria-label="Sluit"><span>${ic('x')}</span></button></div>`;
+const radios=(id,l,v,o,cls='')=>`<fieldset class="f"><legend>${esc(l)}</legend><div class="opts ${cls}">${o.map(([k,h])=>`<label><input type="radio" name="${id}" value="${esc(k)}" ${k==v?'checked':''}>${h}</label>`).join('')}</div></fieldset>`;
+const whoField=(l,v)=>radios('w',l,v,[['a',ava('a')+esc(S.names.a)],['b',ava('b')+esc(S.names.b)],['s','Samen']],'fill');
+const field=([id,l,v,t,o])=>t=='who'?whoField(l,v):t=='sel'?radios(id,l,v,o.map(([k,n])=>[k,esc(n)])):t=='art'?radios(id,l,v,Object.keys(FOOD).map(k=>[k,`<span aria-label="${k}">${plate(k)}</span>`]),'art'):
+  `<label class="f"><span>${esc(l)}</span>${t=='area'?`<textarea name="${id}" rows="${id=='buy'?3:7}" placeholder="${esc(o||'400 g kipfilet\n1 paprika')}">${esc(v)}</textarea>`:`<input name="${id}" value="${esc(v)}" autocomplete="off" ${t=='num'?'inputmode="decimal" placeholder="0"':t=='date'?'type="date" required':t=='opt'?`inputmode="decimal" placeholder="${esc(o)}"`:`required ${o?`placeholder="${esc(o)}"`:''}`}>`}</label>`;
+function custom(html){const d=$('sheet');d.innerHTML=html;d.style.transform='';if(!d.open)d.showModal();d.scrollTop=0}
+function sheet(title,fields,ok,del){done=ok;remove=del;
+  custom(`<form data-f="sheet">${sh(title)}${fields.map(field).join('')}<div class="ft"><button class="btn wide">Bewaar</button></div>${del?'<button type="button" class="del" data-a="remove">Verwijder</button>':''}</form>`)}
+// Omlaag vegen sluit het paneel.
+{let y=null;const d=$('sheet');
+ d.addEventListener('touchstart',e=>{y=e.target.closest('.sh')&&!e.target.closest('button')?e.touches[0].clientY:null},{passive:true});
+ d.addEventListener('touchmove',e=>{if(y!=null)d.style.transform=`translateY(${Math.max(0,e.touches[0].clientY-y)}px)`},{passive:true});
+ d.addEventListener('touchend',e=>{if(y==null)return;const m=e.changedTouches[0].clientY-y;y=null;d.style.transform='';if(m>90)d.close()})}
 const num=s=>{s=String(s).replace(/[^\d.,-]/g,'');if(/^\d{1,3}(\.\d{3})+$/.test(s)||s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Math.max(0,parseFloat(s)||0)};
 const drop=(a,id)=>{const i=a.findIndex(x=>x.id==id);if(i>=0)a.splice(i,1)};
-const nl=n=>String(n??0).replace('.',',');
-function choreForm(c,k){sheet(c?c.n:'Nieuwe klus',[['n','Wat',c?.n],['ev','Om de hoeveel dagen',c?.ev||7,'num'],['k','Soort',c?.k||k,'sel',[['Schoonmaak','Schoonmaak'],['Onderhoud','Onderhoud']]],['w','Wie',c?.w||'s','sel',WHO()]],
-  f=>act('Bewaard',()=>{const v={n:f.n,ev:Math.max(1,Math.round(num(f.ev))),k:f.k,w:f.w};c?Object.assign(S.chores.find(x=>x.id==c.id),v):S.chores.push({id:uid(),last:today(),...v})}),c&&(()=>act('Klus verwijderd',()=>drop(S.chores,c.id))))}
-function taskForm(p,t,ph){sheet(t?t.n:'Nieuwe taak',[['n','Wat',t?.n],['d','Wanneer',plus(p.key,t?t.off:Math.min(0,diff(p.key,plus(today(),7)))),'date'],['ph','Fase',t?t.ph:ph,'sel',p.phases.map((x,i)=>[i,x])],['w','Wie',t?.w||'s','sel',WHO()],['cost','Kosten',nl(t?.cost),'num']],
-  f=>act('Bewaard',()=>{const v={n:f.n,off:diff(p.key,f.d),ph:+f.ph,w:f.w,cost:num(f.cost)},q=whole(S).find(x=>x.id==p.id);t?Object.assign(q.tasks.find(x=>x.id==t.id),v):q.tasks.push({id:uid(),done:false,...v})}),t&&(()=>act('Taak verwijderd',()=>drop(whole(S).find(x=>x.id==p.id).tasks,t.id))))}
-function projForm(p){sheet(p?p.n:'Nieuw plan',[['n','Naam',p?.n],['kn','Waar werk je naartoe',p?.kn||'De grote dag'],['key',p?'Datum, alle taken schuiven mee':'Datum',p?.key||plus(today(),60),'date'],...(p?[]:[['tpl','Begin met','leeg','sel',[['leeg','Een leeg plan'],['move','Taken voor een verhuizing']]]])],
-  f=>act(p?'Alle taken zijn meegeschoven':'Plan gemaakt',()=>{if(p)Object.assign(whole(S).find(x=>x.id==p.id),f);else{const mv=f.tpl=='move',q={id:uid(),n:f.n,kn:f.kn,key:f.key,phases:mv?['Regelen','Opruimen en inpakken','Rond de sleutel','Daarna']:['Voorbereiden','Op de dag','Daarna'],tasks:mv?moveTasks():[]};S.projects.push(q);cur=q.id}}),p&&(()=>act('Plan verwijderd',()=>drop(S.projects,p.id))))}
+const nl=n=>String(n??0).replace('.',','), nz=n=>n?nl(n):'';
+const RHY=[[1,'Dag'],[3,'3 dagen'],[7,'Week'],[14,'2 weken'],[30,'Maand'],[90,'Kwartaal'],[365,'Jaar']];
+function choreForm(c,k){const std=!c||RHY.some(r=>r[0]==c.ev);sheet(c?c.n:'Nieuwe klus',[['n','Wat',c?.n,'','Bijvoorbeeld ramen lappen'],['ev','Elke',std?c?.ev||7:'','sel',RHY],['x','Of een eigen ritme in dagen',std?'':c.ev,'opt','Bijvoorbeeld 10'],['w','Wie',c?.w||'s','who']],
+  f=>act('Bewaard',()=>{const v={n:f.n,ev:Math.max(1,Math.round(num(f.x)||+f.ev||7)),w:f.w};c?Object.assign(S.chores.find(x=>x.id==c.id),v):S.chores.push({id:uid(),last:today(),k,...v})}),c&&(()=>act('Klus verwijderd',()=>drop(S.chores,c.id))))}
+function taskForm(p,t,ph){sheet(t?t.n:'Nieuwe taak',[['n','Wat',t?.n],['d','Wanneer',plus(p.key,t?t.off:Math.min(0,diff(p.key,plus(today(),7)))),'date'],['w','Wie',t?.w||'s','who'],['cost','Kosten',nz(t?.cost),'num'],['buy','Nodig uit de winkel',ingText(t?.buy),'area','Bijvoorbeeld\n2 pizza\n1 frisdrank'],['ph','Fase',t?t.ph:ph,'sel',p.phases.map((x,i)=>[i,x])]],
+  f=>act('Bewaard',()=>{const v={n:f.n,off:diff(p.key,f.d),ph:+f.ph,w:f.w,cost:num(f.cost),buy:toIng(f.buy),got:t&&ingText(t.buy)==f.buy?t.got||0:0},q=whole(S).find(x=>x.id==p.id);t?Object.assign(q.tasks.find(x=>x.id==t.id),v):q.tasks.push({id:uid(),done:false,...v});CAT?matchAll():getCat()}),t&&(()=>act('Taak verwijderd',()=>drop(whole(S).find(x=>x.id==p.id).tasks,t.id))))}
+function projForm(p,tpl){const mv=tpl=='move';sheet(p?p.n:mv?'Verhuizing plannen':'Nieuw plan',[['n','Naam',p?p.n:mv?'Verhuizen':'','','Bijvoorbeeld bruiloft of tuin'],['kn','Waar werken jullie naartoe',p?p.kn:mv?'Sleuteldag':'','','Bijvoorbeeld de grote dag'],['key',p?'Datum (alle taken schuiven mee)':'Datum',p?p.key:plus(today(),90),'date']],
+  f=>act(p?(f.key==p.key?'Bewaard':'Alle taken zijn meegeschoven'):'Plan gemaakt',()=>{if(p)Object.assign(whole(S).find(x=>x.id==p.id),f);else{const q={id:uid(),...f,phases:mv?['Regelen','Opruimen en inpakken','Rond de sleutel','Daarna']:['Voorbereiden','Op de dag','Daarna'],tasks:mv?moveTasks():[]};
+    // Is er minder tijd dan het schema nodig heeft, dan begint de achterstand vanaf morgen in plaats van in het verleden.
+    let i=0;for(const t of q.tasks.sort((a,b)=>a.off-b.off))if(plus(q.key,t.off)<=today()&&q.key>today())t.off=diff(q.key,plus(today(),1+i++*3));S.projects.push(q);cur=q.id}}),p&&(()=>act('Plan verwijderd',()=>drop(S.projects,p.id))))}
 const aisle=n=>/kip|gehakt|vis|zalm|tonijn|garna|spek|ham\b|worst|biefstuk|tofu|tempeh/i.test(n)?1:/melk|kaas|yoghurt|kwark|\bei|boter|room|feta|mozza/i.test(n)&&!/kokos/i.test(n)?2:/\bui|tomaat|tomaten$|sla\b|paprika|courgette|aubergine|champignon|spinazie|knoflook|aardappel|wortel|appel|banaan|citroen|limoen|komkommer|kool|broccoli|prei|peterselie|koriander|avocado/i.test(n)?0:/rijst|pasta|spaghetti|noedel|bonen|linzen|blik|olie|saus|kruiden|bloem|meel|wrap|brood/i.test(n)?3:4;
+const added=t=>{$('pq').value='';results();$('pmsg').textContent=t+' toegevoegd';$('pq').focus()};
 // ---- product kiezen ----
 let pickFor=null;
-function pickSheet(m,id){pickFor=[m,id];const e=m=='x'&&S.extra.find(x=>x.id==id);
-  $('sheet').innerHTML=`<form data-f="pick"><h2 style="margin:0">${m=='add'?'Product toevoegen':esc(e?e.ah?.n||e.n:'Product voor '+id)}</h2>${e?`<label>Aantal<input name="k" id="pk" inputmode="numeric" value="${+e.k||1}"></label><div class="acts"><button class="btn">Bewaar</button><button type="button" class="btn alt" data-a="close">Annuleer</button><button type="button" class="del" data-a="rmextra:${id}">Verwijder</button></div>`:''}
-  <label>${m=='add'?'Zoek bij Albert Heijn':'Kies een ander product'}<input id="pq" type="search" autocomplete="off" placeholder="Bijvoorbeeld halfvolle melk" value="${m=='r'?esc(id):''}"></label><p class="soft" id="pmsg" role="status" style="margin-top:8px"></p><div id="pres"></div>${e?'':'<div class="acts"><button type="button" class="btn alt" data-a="close">Klaar</button></div>'}</form>`;
-  $('sheet').showModal();$('pmsg').textContent=CAT?'':'Producten laden';getCat().then(c=>{if($('pmsg')&&!c)$('pmsg').textContent='De productlijst kon niet laden. Je kunt wel iets los toevoegen.';else if($('pmsg'))$('pmsg').textContent='';results()});if(m=='add')$('pq').focus()}
-function results(){if(!$('pq'))return;const q=$('pq').value.trim(),l=findAH(q,25);
-  $('pres').innerHTML=l.map(p=>`<button type="button" class="row" data-a="take:${p.i}"><span class="g"><b>${esc(p.n)}</b><span class="soft">${esc(p.s)}</span></span><b class="num">${cash(p.p)}</b></button>`).join('')+(q&&pickFor[0]=='add'?`<button type="button" class="row" data-a="loose"><span class="g"><b>${esc(q)}</b><span class="soft">Los op de lijst zetten, zonder product</span></span></button>`:'')}
-document.addEventListener('input',e=>{if(e.target.id=='pq')results()});
-function dishForm(d){sheet(d?d.n:'Nieuw gerecht',[['n','Naam',d?.n],['ing','Ingrediënten, één per regel',d?d.ing.map(i=>[i.q?nl(i.q):'',i.u,i.n].filter(Boolean).join(' ')).join('\n'):'400 g kipfilet\n1 paprika','area'],['min','Minuten',d?.min||30,'num'],['e','Eiwit per persoon in gram',nl(d?.e||30),'num'],['art','Bord',d?.art||'bowl','sel',[['taco','Taco’s'],['bowl','Bowl'],['curry','Curry'],['wok','Wok'],['pasta','Pasta'],['soep','Soep'],['pan','Eieren uit de pan']]]],
-  f=>act('Bewaard',()=>{const known=new Map(S.dishes.flatMap(x=>x.ing.map(i=>[i.n.toLowerCase(),i])));const v={n:f.n,art:f.art,min:Math.round(num(f.min)),e:num(f.e),ing:parse(f.ing).map(i=>({...i,a:known.get(i.n.toLowerCase())?.a??aisle(i.n),ah:known.get(i.n.toLowerCase())?.ah}))};d?Object.assign(S.dishes.find(x=>x.id==d.id),v):S.dishes.push({id:uid(),...v});CAT?matchAll():getCat()}),d&&(()=>act('Gerecht verwijderd',()=>{drop(S.dishes,d.id);for(const k in S.week)if(S.week[k].d==d.id)delete S.week[k]})))}
-function goalForm(g){sheet(g?g.n:'Nieuw spaardoel',[['n','Waarvoor',g?.n],...(g?.plan?[]:[['want','Doelbedrag',nl(g?.want||1000),'num']]),['have','Al gespaard',nl(g?.have),'num'],['m','Inleg per maand',nl(g?.m||50),'num']],
-  f=>act('Bewaard',()=>{const v={n:f.n,have:num(f.have),m:num(f.m)};if(!g?.plan)v.want=num(f.want);g?Object.assign(S.goals.find(x=>x.id==g.id),v):S.goals.push({id:uid(),...v})}),g&&(()=>act('Doel verwijderd',()=>drop(S.goals,g.id))))}
-function moneyForm(k,x){sheet(x?x.n:'Nieuwe vaste last',[['n','Naam',x?.n],['v','Bedrag per maand',nl(x?.v),'num']],
+function pickSheet(m,id){pickFor=[m,id];const e=m=='x'&&S.extra.find(x=>x.id==id);if(m=='x'&&!e)return;
+  custom(`<form data-f="pick">${sh(e?nm(e):cap(id))}${e?`<div class="f"><span>Aantal</span><div class="stepper"><button type="button" data-a="step:-1" aria-label="Eén minder">${ic('minus')}</button><b id="pk" class="num" aria-live="polite">${+e.k||1}</b><button type="button" data-a="step:1" aria-label="Eén meer">${ic('plus')}</button></div></div>`:''}
+  <label class="f"><span>Ander product kiezen</span><input id="pq2" type="search" autocomplete="off" placeholder="Zoek bij Albert Heijn" value="${e?'':esc(id)}"></label><div id="pres2" style="margin:12px -14px 0"></div>${e?`<button type="button" class="del" data-a="rmextra:${id}">Haal van de lijst</button>`:''}</form>`);
+  getCat().then(()=>results2())}
+const found=(l,plus)=>l.map(p=>`<button type="button" class="row" data-a="take:${p.i}"><span class="g"><b>${esc(p.n.replace(/^AH /,''))}</b><span class="soft num">${esc(p.s)}, ${cash(p.p)}</span></span>${plus?`<span class="plus">${ic('plus')}</span>`:''}</button>`).join('');
+function results2(){if($('pq2'))$('pres2').innerHTML=found(findAH($('pq2').value.trim(),20))}
+function results(){if(!$('pq'))return;const q=$('pq').value.trim();$('pres').innerHTML=q?box(found(findAH(q,25),1)+`<button type="button" class="row" data-a="loose"><span class="g"><b>${esc(q)}</b><span class="soft">Zelf op de lijst zetten</span></span><span class="plus">${ic('plus')}</span></button>`):'<p class="soft" style="margin:6px 4px">Typ een product, zoals melk of koffie.</p>'}
+document.addEventListener('focusin',e=>{if(e.target.id=='pq'){pickFor=['add'];document.body.classList.add('searching');getCat().then(results);results()}});
+document.addEventListener('input',e=>{if(e.target.id=='pq'){$('pmsg').textContent='';results()}if(e.target.id=='pq2')results2()});
+function dishForm(d){sheet(d?d.n:'Nieuw gerecht',[['n','Naam',d?.n,'','Bijvoorbeeld lasagne'],['ing','Ingrediënten voor twee, één per regel',d?ingText(d.ing):'','area'],['min','Minuten',d?.min||30,'num'],['e','Eiwit per persoon, in gram',nl(d?.e||30),'num'],['art','Bord',d?.art||'bowl','art']],
+  f=>act('Bewaard',()=>{const v={n:f.n,art:f.art,min:Math.round(num(f.min)),e:num(f.e),ing:toIng(f.ing)};d?Object.assign(S.dishes.find(x=>x.id==d.id),v):S.dishes.push({id:uid(),...v});CAT?matchAll():getCat()}),d&&(()=>act('Gerecht verwijderd',()=>{drop(S.dishes,d.id);for(const k in S.week)if(S.week[k].d==d.id)delete S.week[k]})))}
+// ---- sparen: van datum naar bedrag, of van bedrag naar datum ----
+const ymNow=()=>today().slice(0,7), ymAdd=(y,n)=>{const d=dt(y+'-01');d.setMonth(d.getMonth()+n);return key(d).slice(0,7)};
+const ymDiff=(a,b)=>(+b.slice(0,4)-a.slice(0,4))*12+(+b.slice(5)-a.slice(5)), ymText=y=>fmt(y+'-01',{month:'long',year:'numeric'});
+const months=n=>n<12?`${n} ${n==1?'maand':'maanden'}`:`${Math.floor(n/12)} jaar${n%12?` en ${n%12} ${n%12==1?'maand':'maanden'}`:''}`;
+const perMonth=(left,by)=>Math.ceil(left/Math.max(1,ymDiff(ymNow(),by))-1e-9);
+function goalForm(g){
+  const others=S.goals.reduce((n,x)=>n+(x.id==g?.id?0:+x.m||0),0), room=S.joint.a+S.joint.b-sum(S.fix)-others;
+  const fixed=g&&(g.plan||planOf(g)&&costOf(planOf(g)))?wantOf(g):0;
+  sheet(g?.id?g.n:g?'Sparen voor '+g.n:'Nieuw spaardoel',[['n','Waarvoor',g?.n,'','Bijvoorbeeld vakantie'],...(fixed?[]:[['want','Hoeveel is nodig',nz(g?.want),'num']]),['have','Al gespaard',nz(g?.have),'num'],
+    ['how','Reken uit',g?.id&&!g.by?'m':'by','sel',[['by','Hoeveel per maand'],['m','Wanneer klaar']]]],
+  f=>act('Bewaard',()=>{const v={n:f.n,have:num(f.have)},want=fixed||num(f.want);if(!fixed)v.want=want;if(g?.pid)v.pid=g.pid;
+    if(f.how=='by'){v.by=f.by;v.m=/^\d{4}-\d\d$/.test(f.by)?perMonth(Math.max(0,want-v.have),f.by):0}else{v.by='';v.m=num(f.m)}
+    g?.id?Object.assign(S.goals.find(x=>x.id==g.id),v):S.goals.push({id:uid(),...v})}),g?.id&&(()=>act('Doel verwijderd',()=>drop(S.goals,g.id))));
+  const F=$('sheet').querySelector('form'),E=F.elements;F.querySelector('.f:has([name=how]) .opts').classList.add('fill');
+  F.querySelector('.ft').insertAdjacentHTML('beforebegin',`<div class="group" id="calc"><div id="cby"><label class="f" style="margin:0"><span>Klaar in</span><input type="month" name="by" min="${ymAdd(ymNow(),1)}" value="${esc((g&&byOf(g))||ymAdd(ymNow(),12))}"></label><div class="acts eq" style="margin-top:8px">${[[6,'Half jaar'],[12,'1 jaar'],[24,'2 jaar']].map(([n,l])=>`<button type="button" class="btn alt" style="padding:0 6px;min-height:46px" data-a="inm:${n}">${l}</button>`).join('')}</div></div>
+    <div id="cm"><label class="f" style="margin:0"><span>Inleg per maand</span><input name="m" inputmode="decimal" autocomplete="off" placeholder="0" value="${nz(g?.m)}"></label></div>
+    <div class="sum" aria-live="polite"><p class="big num" id="cbig"></p><p id="ctxt"></p><p class="soft" id="croom"></p></div></div>`);
+  if(fixed)F.querySelector('.sh').insertAdjacentHTML('afterend',`<p class="soft">Het plan kost ${eur(fixed)}. Verandert dat, dan verandert dit doel mee.</p>`);
+  const say=()=>{const by=E.how.value=='by',want=fixed||num(E.want.value),left=Math.max(0,want-num(E.have.value));$('cby').hidden=!by;$('cm').hidden=by;
+    let big='',txt='',m=0;
+    if(!want)txt='Vul in hoeveel jullie nodig hebben.';
+    else if(!left){big='Gehaald!';txt='Er is al genoeg gespaard.'}
+    else if(by){const ok=/^\d{4}-\d\d$/.test(E.by.value),n=ok?ymDiff(ymNow(),E.by.value):0;if(n<1)txt='Kies een maand die nog moet komen.';else{m=perMonth(left,E.by.value);big=eur(m);txt=`per maand, ${months(n)} lang`}}
+    else{m=num(E.m.value);if(!m)txt='Vul in hoeveel jullie per maand sparen.';else{const n=Math.ceil(left/m-1e-9);if(n>600)txt='Zo duurt het langer dan 50 jaar.';else{big=cap(ymText(ymAdd(ymNow(),n)));txt=`Klaar over ${months(n)}`}}}
+    $('cbig').textContent=big;$('cbig').hidden=!big;$('ctxt').textContent=txt;
+    const inc=S.joint.a+S.joint.b;$('croom').textContent=m&&inc?(room-m>=0?`Van jullie inleg blijft dan ${eur(Math.round((room-m)*100)/100)} per maand over.`:`Dat is ${eur(Math.round((m-room)*100)/100)} per maand meer dan jullie inleg toelaat.`):'';$('croom').classList.toggle('over',!!m&&!!inc&&room<m)};
+  calc={inm(n){E.by.value=ymAdd(ymNow(),+n);say()}};F.addEventListener('input',say);say()}
+function moneyForm(k,x){sheet(x?x.n:'Nieuwe vaste last',[['n','Wat',x?.n,'','Bijvoorbeeld huur'],['v','Bedrag per maand',nz(x?.v),'num']],
   f=>act('Bewaard',()=>{const v={n:f.n,v:num(f.v)};x?Object.assign(S[k].find(y=>y.id==x.id),v):S[k].push({id:uid(),...v})}),x&&(()=>act('Verwijderd',()=>drop(S[k],x.id))))}
+
+// ---- dag plannen: tik op een gerecht en het staat ----
+let dayFor=null;
+const cook=(k,i)=>late(k)=='a'?'b':late(k)=='b'?'a':i%2?'b':'a';
+function daySheet(){const k=dayFor,w=S.week[k],near=new Map(days().filter(x=>x!=k&&S.week[x]).map(x=>[S.week[x].d,x]));
+  const fast=full(k),l=S.dishes.slice().sort((a,b)=>near.has(a.id)-near.has(b.id)||(fast?a.min-b.min:0)),lines=dayLines(k);
+  custom(`<form data-f="day">${sh(cap(fmt(k,{weekday:'long',day:'numeric',month:'long'})))}${lines?`<div class="group" style="margin-top:4px">${lines}${fast?'<p class="soft" style="margin-top:6px">Drukke dag, dus de snelste gerechten staan bovenaan.</p>':''}</div>`:''}${whoField('Wie kookt',w?.w||cook(k,days().indexOf(k)))}
+  <div class="f"><span>Eters</span><div class="stepper"><button type="button" data-a="eat:-1" aria-label="Eén minder">${ic('minus')}</button><b id="pe" class="num" aria-live="polite">${eaters(w)}</b><button type="button" data-a="eat:1" aria-label="Eén meer">${ic('plus')}</button></div></div>
+  <div class="f"><span>Wat eten we</span><div class="tiles">${l.map(d=>`<button type="button" class="tile" data-a="choose:${d.id}" aria-pressed="${w?.d==d.id}">${plate(d.art)}<b>${esc(d.n)}</b><span class="soft">${near.has(d.id)?'Al op '+fmt(near.get(d.id),{weekday:'long'}):d.min+' min'}</span></button>`).join('')}<button type="button" class="tile new" data-a="newdish">${ic('plus')}<b>Nieuw gerecht</b></button></div></div>${w?'<button type="button" class="del" data-a="clearday">Maak deze dag leeg</button>':''}</form>`)}
+document.addEventListener('change',e=>{if(e.target.name=='w'&&e.target.form?.dataset.f=='day'&&S.week[dayFor])act('',()=>S.week[dayFor].w=e.target.value)});
 
 // ---- acties ----
 const A={
@@ -249,14 +336,21 @@ const A={
  close(){$('sheet').close()}, remove(){$('sheet').close();remove()},
  go(t,s){if(s)sub=s;location.hash=t}, sub(s){sub=s;render()},
  cooked(){act('Eet smakelijk',()=>S.week[today()].ok=1)},
- day(k){const w=S.week[k];sheet(fmt(k,{weekday:'long',day:'numeric',month:'long'}),[['d','Wat eten we',w?.d||'','sel',[['','Niets gepland'],...S.dishes.map(d=>[d.id,`${d.n}, ${d.min} min`])]],['w','Wie kookt',w?.w||'s','sel',WHO()]],f=>act('Weekmenu en boodschappen bijgewerkt',()=>{f.d?S.week[k]={d:f.d,w:f.w}:delete S.week[k]}))},
- fill(){if(!S.dishes.length)return toast('Voeg eerst een gerecht toe');act('De week is gevuld',()=>{let b=[];days().forEach((k,i)=>{if(!i&&S.week[k])return;if(busy(k).length)return delete S.week[k];const now=S.week[today()]?.d;if(!b.length)b=S.dishes.filter(d=>d.id!=now||S.dishes.length==1).sort(()=>Math.random()-.5);S.week[k]={d:b.pop().id,w:late(k)=='a'?'b':late(k)=='b'?'a':i%2?'b':'a'}})})},
+ day(k){dayFor=k;daySheet()},
+ choose(id){const k=dayFor,w=$('sheet').querySelector('[name=w]:checked')?.value||'s',p=+$('pe').textContent;$('sheet').close();act(`${dish(id)?.n} op ${fmt(k,{weekday:'long'})}`,()=>{S.week[k]={d:id,w};if(p!=2)S.week[k].p=p})},
+ eat(n){const e=$('pe'),p=Math.max(1,Math.min(20,+e.textContent+ +n));e.textContent=p;if(S.week[dayFor])act('',()=>{const w=S.week[dayFor];w.p=p;delete w.in})},
+ clearday(){$('sheet').close();act('Dag leeggemaakt',()=>delete S.week[dayFor])},
+ surprise(){const p=S.dishes.filter(d=>!days().some(k=>S.week[k]?.d==d.id)),l=p.length?p:S.dishes;if(!l.length)return A.newdish();const d=l[Math.floor(Math.random()*l.length)];act(d.n+' dan maar',()=>S.week[today()]={d:d.id,w:cook(today(),0)})},
+ fill(){if(!S.dishes.length)return A.newdish();const free=k=>!busy(k).length,empty=days().filter(k=>!S.week[k]&&free(k)),l=empty.length?empty:days().filter(k=>k!=today()&&free(k)&&!S.week[k]?.ok);
+  act(empty.length?'De week is gevuld':'De week is gehusseld',()=>{for(const k of l)delete S.week[k];const mix=()=>S.dishes.slice().sort(()=>Math.random()-.5);let b=mix().filter(d=>!days().some(k=>S.week[k]?.d==d.id));l.slice().sort((x,y)=>full(y)-full(x)).forEach(k=>{if(!b.length)b=mix();if(full(k))b.sort((x,y)=>y.min-x.min);S.week[k]={d:b.pop().id,w:cook(k,days().indexOf(k))}})})},
+ endfind(){endFind()}, basket(){basket=!basket;render()}, ph(id,i){const p=whole(S).find(x=>x.id==id),b=document.activeElement?.getAttribute('aria-expanded')??document.querySelector(`[data-a="ph:${id}:${i}"]`).getAttribute('aria-expanded');openPh.set(id+i,b!='true');render()},
+ step(n){const e=S.extra.find(x=>x.id==pickFor[1]);if(!e)return;const k=Math.max(1,(+e.k||1)+ +n);act('',()=>S.extra.find(x=>x.id==pickFor[1]).k=k);$('pk').textContent=k},
  got(...id){id=id.join(':');act('',()=>{S.got[id]?delete S.got[id]:S.got[id]=1})},
  pick(m,...id){pickSheet(m,id.join(':'))},
- take(i){const x=CAT.find(y=>y[0]==i),p=prod(x),[m,id]=pickFor;if(m=='add'){const o=S.extra.find(e=>e.ah?.i==p.i);act('',()=>o?o.k=(o.k||1)+1:S.extra.push({id:uid(),n:p.n,k:1,ah:p}));$('pmsg').textContent=`${p.n} staat op de lijst${o?`, nu ${o.k} keer`:''}`;$('pq').value='';results();$('pq').focus()}
-  else{$('sheet').close();act('Product gewijzigd',()=>{if(m=='x')Object.assign(S.extra.find(e=>e.id==id),{ah:p,n:p.n});else for(const d of S.dishes)for(const g of d.ing)if(g.n.toLowerCase()==id.toLowerCase())g.ah=p})}},
- loose(){const n=$('pq').value.trim();act('',()=>S.extra.push({id:uid(),n,k:1,ah:null}));$('pmsg').textContent=n+' staat op de lijst';$('pq').value='';results();$('pq').focus()},
- bought(){act('Boodschappen opgeruimd',()=>{for(const k of days()){const w=S.week[k],d=w&&!w.ok&&dish(w.d);if(d&&d.ing.length&&d.ing.every(i=>S.got[gid(i)]))w.in=1}
+ take(i){const x=CAT.find(y=>y[0]==i),p=prod(x),[m,id]=pickFor;if(m=='add'){const o=S.extra.find(e=>e.ah?.i==p.i&&!S.got[e.id]);act('',()=>o?o.k=(o.k||1)+1:S.extra.push({id:uid(),n:p.n,k:1,ah:p}));added(p.n.replace(/^AH /,'')+(o?`, nu ${o.k} keer`:''))}
+  else{$('sheet').close();act('Product gewijzigd',()=>{if(m=='x')Object.assign(S.extra.find(e=>e.id==id),{ah:p,n:p.n});else for(const g of allIng())if(g.n.toLowerCase()==id.toLowerCase())g.ah=p})}},
+ loose(){const n=$('pq').value.trim();if(!n)return;act('',()=>S.extra.push({id:uid(),n,k:1,ah:null}));added(n)},
+ bought(){basket=false;act('Boodschappen opgeruimd',()=>{for(const k of days()){const w=S.week[k],d=w&&!w.ok&&dish(w.d);if(d&&d.ing.length&&d.ing.every(i=>S.got[gid(i)]))w.in=1}for(const t of buyTasks())if(t.buy.every(i=>S.got[gid(i)]))t.got=1;
   S.extra=S.extra.filter(e=>!S.got[e.id]);const left=new Set(groceries().map(g=>g.id));for(const k in S.got)if(!left.has(k))delete S.got[k]})},
  uncheck(){act('Vinkjes weggehaald',()=>S.got={})}, rmextra(id){if($('sheet').open)$('sheet').close();act('Verwijderd',()=>drop(S.extra,id))},
  newdish(){dishForm()}, editdish(id){dishForm(dish(id))},
@@ -264,54 +358,51 @@ const A={
  newchore(k){choreForm(null,k)}, editchore(id){choreForm(S.chores.find(x=>x.id==id))},
  task(p,t){const x=whole(S).find(q=>q.id==p).tasks.find(q=>q.id==t);act(x.done?'':x.n+' klaar',()=>x.done=!x.done)},
  newtask(p,i){taskForm(whole(S).find(q=>q.id==p),null,+i)}, edittask(p,t){p=whole(S).find(q=>q.id==p);taskForm(p,p.tasks.find(q=>q.id==t))},
- newproj(){projForm()}, editproj(id){projForm(whole(S).find(x=>x.id==id))}, proj(id){cur=id;render()},
+ newproj(t){projForm(null,t)}, editproj(id){projForm(whole(S).find(x=>x.id==id))}, proj(id){cur=id;render()},
  paid(w){const k=today().slice(0,7);act('',()=>{const o=S.paid[k]||={};o[w]?delete o[w]:o[w]=1})},
  joint(){const J=S.joint,base=sum(S.fix)+S.goals.reduce((n,g)=>n+(+g.m||0),0);
-  sheet('Inleg afspreken',[['m','Speling per maand',nl(J.m),'num'],['a','Inleg '+S.names.a,nl(J.a),'num'],['b','Inleg '+S.names.b,nl(J.b),'num']],f=>act('Inleg bewaard',()=>S.joint={a:num(f.a),b:num(f.b),m:num(f.m)}));
+  sheet('Inleg afspreken',[['m','Speling per maand',nz(J.m),'num'],['a','Inleg '+S.names.a,nz(J.a),'num'],['b','Inleg '+S.names.b,nz(J.b),'num']],f=>act('Inleg bewaard',()=>S.joint={a:num(f.a),b:num(f.b),m:num(f.m)}));
   const F=$('sheet').querySelector('form'),L=F.querySelectorAll('label');
-  F.querySelector('h2').insertAdjacentHTML('afterend',`<p class="soft" style="margin-top:6px">Vaste lasten en sparen samen: ${eur(base)}</p>`);
-  L[0].insertAdjacentHTML('afterend',`<p id="jt" style="margin-top:14px;font-weight:600" role="status"></p><div class="acts" style="margin-top:8px"><button type="button" class="btn alt" data-a="half">Ieder de helft</button><button type="button" class="btn alt" data-a="ratio">Naar salaris</button></div><div id="sal" hidden><label>Netto salaris ${esc(S.names.a)}<input id="sa" inputmode="decimal" autocomplete="off"></label><label>Netto salaris ${esc(S.names.b)}<input id="sb" inputmode="decimal" autocomplete="off"></label><p class="soft" style="margin-top:8px">Alleen om te rekenen. Jullie salarissen worden niet bewaard.</p></div>`);
+  F.querySelector('.sh').insertAdjacentHTML('afterend',`<p class="soft">Vaste lasten en sparen samen: ${eur(base)}</p>`);
+  L[0].insertAdjacentHTML('afterend',`<p id="jt" style="margin-top:14px;font-weight:600" role="status"></p><div class="acts eq" style="margin-top:8px"><button type="button" class="btn alt" data-a="half">Ieder de helft</button><button type="button" class="btn alt" data-a="ratio">Naar salaris</button></div><div id="sal" class="group" hidden><label class="f" style="margin-top:0"><span>Netto salaris ${esc(S.names.a)}</span><input id="sa" inputmode="decimal" autocomplete="off"></label><label class="f"><span>Netto salaris ${esc(S.names.b)}</span><input id="sb" inputmode="decimal" autocomplete="off"></label><p class="soft" style="margin-top:10px">Alleen om te rekenen. Jullie salarissen worden niet bewaard.</p></div>`);
   const want=()=>base+num(F.elements.m.value),say=()=>{const d=num(F.elements.a.value)+num(F.elements.b.value)-want();$('jt').textContent=`Samen nodig: ${eur(want())}. `+(Math.abs(d)<.5?'Dat klopt precies.':d<0?`Nog ${eur(-d)} te verdelen.`:`${eur(d)} meer dan nodig.`)};
   calc={half(){split(.5)},ratio(){$('sal').hidden=false;$('sa').focus()}};
-  const split=q=>{const w=want(),x=Math.round(w*q*100)/100;F.elements.a.value=nl(x);F.elements.b.value=nl(Math.round((w-x)*100)/100);say()};
+  const split=q=>{const w=want(),x=Math.round(w*q);F.elements.a.value=nl(x);F.elements.b.value=nl(Math.round((w-x)*100)/100);say()};
   F.addEventListener('input',e=>{const x=num($('sa').value),y=num($('sb').value);if((e.target.id=='sa'||e.target.id=='sb'||e.target.name=='m')&&x&&y)split(x/(x+y));else say()});say()},
- half(){calc.half()}, ratio(){calc.ratio()},
- newgoal(){goalForm()}, editgoal(id){goalForm(S.goals.find(x=>x.id==id))},
+ inm(n){calc.inm(n)}, half(){calc.half()}, ratio(){calc.ratio()},
+ newgoal(){goalForm()}, saveplan(id){const p=whole(S).find(x=>x.id==id),k=p.key.slice(0,7);goalForm({pid:id,n:p.n,by:k>ymNow()?k:ymAdd(ymNow(),1)})}, editgoal(id){goalForm(S.goals.find(x=>x.id==id))},
  newmoney(k){moneyForm(k)}, editmoney(k,id){moneyForm(k,S[k].find(x=>x.id==id))},
  set(){settings()}, share(){shareSheet()}, sql(){copy(SQL,'De SQL is gekopieerd')}, copycode(){copy(pack(conf),'Koppelcode gekopieerd')},
  calnow(){$('sheet').close();evAt=0;agendaHaal(1)},
  backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'thuis',S})],{type:'application/json'}));a.download=`thuis-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)},
  restore(){$('file').click()},
- leave(){sheet('Deze telefoon loskoppelen?',[],()=>{},null);$('sheet').querySelector('h2').insertAdjacentHTML('afterend',`<p style="margin-top:8px">Alles verdwijnt van deze telefoon. Je partner en de database houden het. Zonder koppelcode kom je er niet meer in.</p>${out.size&&conf?'<p class="err">Er zijn wijzigingen die nog niet gedeeld zijn. Die gaan verloren.</p>':''}`);$('sheet').querySelector('.btn').outerHTML='<button type="button" class="btn" data-a="wipe">Loskoppelen</button>'},
+ leave(){sheet('Deze telefoon loskoppelen?',[],()=>{},null);$('sheet').querySelector('.sh').insertAdjacentHTML('afterend',`<p>Alles verdwijnt van deze telefoon. Je partner en de database houden het. Zonder koppelcode kom je er niet meer in.</p>${out.size&&conf?'<p class="err">Er zijn wijzigingen die nog niet gedeeld zijn. Die gaan verloren.</p>':''}`);$('sheet').querySelector('.btn').outerHTML='<button type="button" class="btn wide" data-a="wipe">Loskoppelen</button>'},
  wipe(){for(const k of[KEY,CONF,AGENDA])write(k,null);location.hash='';location.reload()},
  fresh(){S=seed();flat(S).forEach((_,p)=>mark(p));save();begin()}, code(){joinSheet()}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){const[n,...r]=b.dataset.a.split(':');A[n](...r)}else if(e.target==$('sheet')&&!/share|join/.test($('sheet').firstElementChild?.dataset.f))$('sheet').close()});
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;if(FORMS[f.dataset.f])return;
-  if(f.dataset.f=='pick'){if(pickFor[0]=='x'){const k=Math.max(1,Math.round(num($('pk').value)));$('sheet').close();act('Aantal bewaard',()=>S.extra.find(e=>e.id==pickFor[1]).k=k)}}
-  else{const v=Object.fromEntries([...new FormData(f)].map(([k,x])=>[k,x.trim()]));if('n'in v&&!v.n)return;$('sheet').close();done(v)}});
+  if(/pick|day/.test(f.dataset.f))return document.activeElement?.blur();
+  else{const v=Object.fromEntries([...new FormData(f)].map(([k,x])=>[k,x.trim()]));if('n'in v&&!v.n)return;const ok=done;$('sheet').close();ok(v)}});
 addEventListener('hashchange',route);
 // ---- instellingen en koppelen ----
 let SQL='';
 const getSQL=()=>fetch('database.sql').then(r=>r.text()).then(t=>SQL=t).catch(()=>{});
 const copy=async(t,m)=>{try{await navigator.clipboard.writeText(t);toastIn(m)}catch{toastIn('Kopiëren lukt niet')}};
 const toastIn=m=>{const e=$('smsg');if(e){e.textContent=m}else toast(m)};
-function custom(html){$('sheet').innerHTML=html;if(!$('sheet').open)$('sheet').showModal()}
-function settings(){custom(`<form data-f="settings"><h2 style="margin:0">Instellingen</h2>
-  <label>Eerste naam<input name="a" value="${esc(S.names.a)}" required></label><label>Tweede naam<input name="b" value="${esc(S.names.b)}" required></label>
-  ${conf?`<label>Link van jullie gedeelde agenda<input name="cal" value="${esc(S.cal)}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="webcal://"></label><p class="soft" style="margin-top:6px">In Agenda: tik op Agenda’s, dan op de i naast jullie agenda, zet Openbare agenda aan en kies Deel link.${evState?' '+esc(evState)+'.':''}</p>`:''}
-  <p class="err" id="serr" role="alert"></p><div class="acts"><button class="btn">Bewaar</button><button type="button" class="btn alt" data-a="close">Annuleer</button></div>
-  <h2>Samen delen</h2>${conf?`<p class="soft">${state?esc(state):out.size?'Bezig met delen':'Alles is gedeeld'}</p><div class="acts"><button type="button" class="btn alt" data-a="copycode">Kopieer koppelcode</button></div><p class="soft" style="margin-top:8px">Hiermee kan je partner meedoen. Behandel hem als een wachtwoord en bewaar hem ook in Wachtwoorden. Raken jullie hem allebei kwijt, dan is de inhoud niet meer te openen.</p>`:'<p class="soft">Nog alleen op deze telefoon.</p><div class="acts"><button type="button" class="btn alt" data-a="share">Samen delen</button></div>'}
-  <p id="smsg" role="status" style="font-weight:600;margin-top:8px"></p>
-  <h2>Back-up</h2><p class="soft">Een leesbaar bestand met alles erin, ook jullie bedragen.</p><div class="acts"><button type="button" class="btn alt" data-a="backup">Bewaar back-up</button><button type="button" class="btn alt" data-a="restore">Zet terug</button></div><input type="file" id="file" accept="application/json,.json" hidden>
-  <div class="acts"><button type="button" class="del" style="margin:0" data-a="leave">Deze telefoon loskoppelen</button></div></form>`)}
-function shareSheet(){getSQL();custom(`<form data-f="share"><h2 style="margin:0">Samen delen</h2><p class="soft" style="margin-top:6px">Eén keer instellen, door één van jullie.</p>
-  <div class="step"><b>Maak een gratis project op supabase.com</b><p class="soft">Kies een regio in Europa. Een betaalkaart is niet nodig.</p></div>
-  <div class="step"><b>Open daar SQL Editor, plak dit en kies Run</b><div class="acts" style="margin-top:8px"><button type="button" class="btn alt" data-a="sql">Kopieer de SQL</button></div></div>
-  <div class="step"><b>Vul de twee gegevens van het project in</b><p class="soft">Ze staan bij Project Settings, onder API Keys en Data API. Neem de publishable key, nooit de secret key.</p>
-  <label>Project-URL<input name="url" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://abc.supabase.co"></label><label>Publishable key<input name="key" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sb_publishable_"></label></div>
-  <p id="smsg" role="status" style="font-weight:600;margin-top:12px"></p><p class="err" id="serr" role="alert"></p><div class="acts"><button class="btn">Verbind</button><button type="button" class="btn alt" data-a="close">Later</button></div></form>`)}
-function joinSheet(){custom(`<form data-f="join"><h2 style="margin:0">Meedoen met je partner</h2><p class="soft" style="margin-top:6px">Je partner vindt de code bij Instellingen, onder Samen delen.</p><label>Koppelcode<textarea class="code" name="code" rows="6" required autocapitalize="off" spellcheck="false"></textarea></label><p class="err" id="serr" role="alert"></p><div class="acts"><button class="btn">Doe mee</button><button type="button" class="btn alt" data-a="close">Annuleer</button></div></form>`)}
+function settings(){custom(`<form data-f="settings">${sh('Instellingen')}
+  <div class="acts eq" style="margin-top:0"><label class="f" style="margin:0"><span>${ava('a')}</span><input name="a" aria-label="Eerste naam" value="${esc(S.names.a)}" required></label><label class="f" style="margin:0"><span>${ava('b')}</span><input name="b" aria-label="Tweede naam" value="${esc(S.names.b)}" required></label></div>
+  ${conf?`<div class="group"><h3>Gedeelde agenda</h3><p class="soft">${S.cal?esc(evState||'Gekoppeld'):'Tik in de app Agenda op Agenda’s, dan op de i naast jullie agenda. Zet Openbare agenda aan en kies Deel link.'}</p><input name="cal" aria-label="Link van jullie gedeelde agenda" style="margin-top:12px" value="${esc(S.cal)}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Plak de link, webcal://"></div>`:''}
+  <p class="err" id="serr" role="alert"></p><div class="ft"><button class="btn wide">Bewaar</button></div>
+  <div class="group"><h3>Samen delen</h3>${conf?`<p class="soft">${state?esc(state):out.size?'Bezig met delen':'Alles is gedeeld.'} Met de koppelcode kan je partner meedoen. Bewaar hem ook in Wachtwoorden: zijn jullie hem allebei kwijt, dan is de inhoud niet meer te openen.</p><button type="button" class="btn alt wide" style="margin-top:12px" data-a="copycode">Kopieer koppelcode</button>`:'<p class="soft">Nu staat alles alleen op deze telefoon.</p><button type="button" class="btn alt wide" style="margin-top:12px" data-a="share">Samen delen</button>'}<p id="smsg" role="status"></p></div>
+  <div class="group"><h3>Back-up</h3><p class="soft">Een leesbaar bestand met alles erin, ook jullie bedragen.</p><div class="acts eq" style="margin-top:12px"><button type="button" class="btn alt" data-a="backup">Bewaar</button><button type="button" class="btn alt" data-a="restore">Zet terug</button></div><input type="file" id="file" accept="application/json,.json" hidden></div>
+  <button type="button" class="del" data-a="leave">Deze telefoon loskoppelen</button></form>`)}
+function shareSheet(){getSQL();const st=(n,t,p,x='')=>`<div class="group"><h3>${n}. ${t}</h3><p class="soft">${p}</p>${x}</div>`;custom(`<form data-f="share">${sh('Samen delen')}<p class="soft">Eén keer instellen, door één van jullie.</p>
+  ${st(1,'Maak een gratis project','Op supabase.com. Kies een regio in Europa, een betaalkaart is niet nodig.')}
+  ${st(2,'Plak de code','Open daar SQL Editor, plak en kies Run.','<button type="button" class="btn alt wide" style="margin-top:12px" data-a="sql">Kopieer de code</button><p id="smsg" role="status"></p>')}
+  ${st(3,'Vul twee gegevens in','Ze staan bij Project Settings, onder API Keys en Data API. Neem de publishable key, nooit de secret key.','<label class="f"><span>Project-URL</span><input name="url" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://abc.supabase.co"></label><label class="f"><span>Publishable key</span><input name="key" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sb_publishable_"></label>')}
+  <p class="err" id="serr" role="alert"></p><div class="ft"><button class="btn wide">Verbind</button></div></form>`)}
+function joinSheet(){custom(`<form data-f="join">${sh('Meedoen')}<p class="soft">Je partner vindt de code bij Instellingen, onder Samen delen.</p><label class="f"><span>Koppelcode</span><textarea class="code" name="code" rows="6" required autocapitalize="off" spellcheck="false"></textarea></label><p class="err" id="serr" role="alert"></p><div class="ft"><button class="btn wide">Doe mee</button></div></form>`)}
 const FORMS={
   settings(v){let cal=S.cal;if('cal'in v){cal=calLink(v.cal);if(v.cal&&!cal)throw new Error('Dit is geen openbare iCloud-agendalink. Hij begint met webcal://p.')}
     const nw=cal!==S.cal;$('sheet').close();act('Bewaard',()=>{S.names={a:v.a,b:v.b};S.cal=cal});if(nw){EV=[];evState='';agendaHaal(1)}},
@@ -331,9 +422,9 @@ document.addEventListener('change',async e=>{if(e.target.id!='file'||!e.target.f
 
 // ---- starten ----
 function hello(){const ios=/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone;
-  document.querySelector('nav').hidden=true;$('app').innerHTML=`<div class="hello"><div class="in" style="text-align:center">${plate('taco',1)}<h1>Thuis</h1><p style="margin-top:8px">Eten, huis, plannen en geld. Samen bijgehouden.</p>
-  ${ios?'<p style="margin-top:18px"><b>Zet Thuis eerst op je beginscherm</b><br>Tik op Deel en kies Zet op beginscherm. Open hem daarna vanaf daar, anders begin je opnieuw.</p>':''}
-  <div class="acts"><button class="btn" data-a="fresh">Nieuw begin</button><button class="btn alt" data-a="code">Ik heb een koppelcode</button></div></div></div>`}
+  document.querySelector('nav').hidden=true;$('app').innerHTML=`<div class="hello"><div class="in">${plate('taco',1)}<h1>Thuis</h1><p>Eten, huis, plannen en geld.<br>Samen bijgehouden.</p>
+  ${ios?'<p style="margin-top:20px"><b>Zet Thuis eerst op je beginscherm</b><br>Tik op Deel, kies Zet op beginscherm en open hem vanaf daar. Anders begin je straks opnieuw.</p>':''}
+  <div class="acts"><button class="btn" data-a="fresh">Nieuw begin</button><button class="btn alt" style="background:light-dark(#fff8,#ffffff1f)" data-a="code">Ik heb een koppelcode</button></div></div></div>`}
 function begin(){document.querySelector('nav').hidden=false;route();getCat();const c=read(AGENDA);if(c&&c.cal===S.cal)EV=c.EV;sync().then(()=>agendaHaal())}
 let shown=today();
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!S)return;if(shown!=today()){shown=today();mon=sel=null;render()}sync();agendaHaal()});
