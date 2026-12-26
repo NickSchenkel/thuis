@@ -16,10 +16,11 @@ export function unpack(s) {
 export const cleanUrl = u => (/^https:\/\/[a-z0-9]+\.supabase\.co/.exec((u || '').trim()) || [''])[0];
 
 // Elk onderdeel is een eigen regel, zodat jullie tegelijk iets kunnen aanpassen zonder elkaars werk te wissen.
-const LISTS = { d: 'dishes', x: 'extra', c: 'chores', f: 'fix', s: 'goals' }, MAPS = { w: 'week', g: 'got', v: 'stock', o: 'often' };
+const LISTS = { h: 'people', d: 'dishes', x: 'extra', c: 'chores', f: 'fix', s: 'goals' }, MAPS = { r: 'rondes', w: 'week', g: 'got', v: 'stock', o: 'often' };
 export function flat(S) {
   const m = new Map(), add = (p, v) => m.set(p, JSON.stringify(v));
   add('names', S.names); add('joint', S.joint); add('cal', S.cal || '');
+  if (Object.keys(S.uit).length) add('uit', S.uit);
   for (const k in LISTS) for (const o of S[LISTS[k]]) add(k + '/' + o.id, o);
   for (const k in MAPS) for (const i in S[MAPS[k]]) add(k + '/' + i, S[MAPS[k]][i]);
   for (const mo in S.paid) for (const w in S.paid[mo]) add(`y/${mo}/${w}`, 1);
@@ -34,6 +35,7 @@ export function put(S, path, v) {
   };
   if (path === 'names' || path === 'joint') { if (v) S[path] = v; }
   else if (path === 'cal') S.cal = v || '';
+  else if (path === 'uit') S.uit = v || {};
   else if (LISTS[k]) set(S[LISTS[k]], a, v);
   else if (MAPS[k]) { const i = path.slice(2); if (v == null) delete S[MAPS[k]][i]; else S[MAPS[k]][i] = v; }
   else if (k === 'y') { const o = S.paid[a] ||= {}; if (v == null) delete o[b]; else o[b] = 1; }
