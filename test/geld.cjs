@@ -23,7 +23,7 @@ let fout=0;const ok=(n,v,x='')=>{console.log(v?'ok   ':'FOUT ',n,v?'':x);if(!v)f
   const geld=async()=>{
   // ---- Geld ----
   let p=await tel('proef.html#geld');
-  ok('verdeling klopt',/€ 2\.000/.test(await t(p))&&/Vaste lasten\s*€ 1\.648/.test(await t(p))&&/Speling\s*€ 72/.test(await t(p)),await t(p));await kiek(p,'geld');
+  ok('verdeling klopt',/€ 2\.000/.test(await t(p))&&/Vaste lasten\s*Ligt vast\s*€ 1\.648/.test(await t(p))&&/Speling\s*Blijft over\s*€ 72/.test(await t(p)),await t(p));await kiek(p,'geld');
   await tik(p,'bijgeschreven');let v=await G(p,'(g,S)=>[S.goals.map(x=>x.have),S.paid[g.today().slice(0,7)].s]');ok('bijschrijven',v[0][0]==1650&&v[0][1]==460&&v[1]==1,JSON.stringify(v));
   await tik(p,'bijgeschreven');v=await G(p,'(g,S)=>[S.goals.map(x=>x.have),S.paid[g.today().slice(0,7)].s]');ok('weer afboeken',v[0][0]==1450&&v[0][1]==380&&!v[1],JSON.stringify(v));
   await tik(p,'gestort:b');ok('allebei gestort',/Compleet/.test(await t(p)));

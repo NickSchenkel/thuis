@@ -9,9 +9,9 @@ const dir=path.resolve(__dirname,'..'),uit=process.argv[2];let fout=0;const ok=(
   const G=(p,f,x)=>p.evaluate(f,x), tekst=p=>p.innerText('#app'), wacht=p=>p.waitForTimeout(320), bewaar=async p=>{await p.click('dialog .btn.wide:not([type=button])');await wacht(p)};
   // Vijf telefoons naast elkaar, elk met eigen opslag.
   const beheer=async()=>{const p=await open();await foto(p,'huis');
-  let t=await tekst(p);ok('kaart toont te laat en zonder iemand',/1 te laat, 2 zonder iemand/.test(t));ok('eerste plan is het dichtstbij',/Verjaardag oma[\s\S]*Verhuizing[\s\S]*Zomervakantie/.test(t));
+  let t=await tekst(p);ok('kaart toont te laat en zonder iemand',/1 te laat\s*2 zonder iemand/.test(t));ok('eerste plan is het dichtstbij',/Verjaardag oma[\s\S]*Verhuizing[\s\S]*Zomervakantie/.test(t));
   // plan
-  await p.click('.kaart:has-text("Verhuizing")');await foto(p,'plan');t=await tekst(p);ok('volgende stap staat bovenaan',/Eerst dit[\s\S]*?Verhuisbus reserveren/.test(t)&&/stond voor/.test(t));ok('nog niemand voor',/Nog niemand voor\s+Meterstanden/.test(t),t);ok('kosten',/Begroot\s+€ 520/.test(t));
+  await p.click('.kaart:has-text("Verhuizing")');await foto(p,'plan');t=await tekst(p);ok('volgende stap staat bovenaan',/Eerst dit[\s\S]*?Verhuisbus reserveren/.test(t)&&/Verhuisbus reserveren\s+Te laat\s*\d+ \w+/.test(t));ok('nog niemand voor',/Nog niemand voor\s+Meterstanden/.test(t),t);ok('kosten',/Begroot\s+€ 520/.test(t));
   await p.click('.vk[aria-label="Verhuisbus reserveren"]');await wacht(p);ok('taak klaar met datum',await G(p,async()=>{const g=await import('./gegevens.js');return g.S.projects.flatMap(p=>p.tasks).find(t=>/bus/.test(t.n)).done===g.today()}));
   await p.click('#toast button');await wacht(p);ok('herstel',await G(p,async()=>!(await import('./gegevens.js')).S.projects.flatMap(p=>p.tasks).find(t=>/bus/.test(t.n)).done));
   await p.click('[data-a^=toonklaar]');ok('klare taken te zien',/Budget samen/.test(await tekst(p)));

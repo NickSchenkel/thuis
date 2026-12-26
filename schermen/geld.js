@@ -1,6 +1,6 @@
 // Geld: waar gaat de inleg heen, wie heeft gestort, wat kosten de boodschappen en wanneer is een spaardoel klaar.
 import {$,S,act,cap,doeners,dt,esc,eur,fmt,key,mensen,nl,num,plans,solo,today,uid,whole} from '../gegevens.js';
-import {formulier,ic,link,pr,sec,top,vink} from '../basis.js';
+import {ava,formulier,ic,icoonBij,label,link,mini,pr,sec,tegel,top,vink} from '../basis.js';
 import {delen as budgetDelen,over as budgetOver} from './budget.js';
 import {begroting} from '../winkel.js';
 const som=(l,f)=>l.reduce((n,x)=>n+(+f(x)||0),0), r2=n=>Math.round(n*100)/100, nz=n=>n?nl(r2(+n)):'';
@@ -25,30 +25,30 @@ const speling=v=>v<0?`${jul('Jullie komen','Je komt')} dan ${eur(-v)} per maand 
 
 const stap=(ok,i,t,s,a)=>`<button class="row" data-a="${a}">${ok?`<span class="nr ok">${ic('check')}</span>`:`<span class="nr">${i}</span>`}<span class="g"><b>${t}</b><span class="s soft">${s}</span></span>${ic('right','kk')}</button>`;
 const doelKaart=g=>{const l=over(g),w=nodig(g),m=+g.m||0,max=Math.max(500,Math.ceil(Math.max(m,ymOk(tegen(g))?perMaand(l,tegen(g)):0)*1.5/50)*50);
-  return`<article class="doel"><button class="row" data-a="spaardoel:${g.id}"><span class="g"><b class="kopje">${esc(g.n)}</b><span class="s soft num">${eur(r2(+g.have||0))} van ${eur(w)}</span></span>${ic('right','kk')}</button>${pr(w?g.have/w:0)}
-  ${w&&!l?`<p class="regeltje">Gehaald.${m?` Er staat nog ${eur(m)} per maand voor klaar. ${link('spaarstop:'+g.id,'Stop de inleg')}`:''}</p>`
-   :`<label class="paar num" for="r-${g.id}"><span id="m-${g.id}">${eur(m)} per maand</span><b id="k-${g.id}">${klaar(g,m)}</b></label><input id="r-${g.id}" type="range" min="0" max="${max}" step="10" value="${m}" style="--v:${m/max*100}%" data-doel="${g.id}" aria-valuetext="${eur(m)} per maand, ${klaar(g,m)}"><p class="s soft" id="v-${g.id}" ${krap(g,m)?'':'hidden'}>${krap(g,m)}</p>`}</article>`};
+  return`<article class="doel blok"><button class="row" data-a="spaardoel:${g.id}">${tegel(icoonBij(g.n,'spaar'),'plan')}<span class="g"><b class="kopje">${esc(g.n)}</b><span class="s soft num">${eur(r2(+g.have||0))} van ${eur(w)}</span></span>${w?label(`${Math.min(100,Math.floor((+g.have||0)/w*100))}%`):''}${ic('right','kk')}</button>${pr(w?g.have/w:0,'background:var(--c-plan)')}
+  ${w&&!l?`<p class="regeltje">${label('Gehaald','goed')}${m?` Er staat nog ${eur(m)} per maand voor klaar. ${link('spaarstop:'+g.id,'Stop de inleg','x')}`:''}</p>`
+   :`<div class="schuif"><label class="paar num" for="r-${g.id}"><span>${ic('schuif')}<span id="m-${g.id}">${eur(m)} per maand</span></span><b id="k-${g.id}">${klaar(g,m)}</b></label><input id="r-${g.id}" type="range" min="0" max="${max}" step="10" value="${m}" style="--v:${m/max*100}%" data-doel="${g.id}" aria-valuetext="${eur(m)} per maand, ${klaar(g,m)}"><p class="s soft" id="v-${g.id}" ${krap(g,m)?'':'hidden'}>${krap(g,m)}</p></div>`}</article>`};
 
 export function teken(){
   const inc=inleg(),fix=vast(),sp=sparen(),vrij=r2(inc-fix-sp),mk=ymNow(),pd=S.paid[mk]||{},start=!inc||!S.fix.length,L=inleggers();
-  const delen=[['Vaste lasten',fix,'var(--ink)'],['Sparen',sp,'light-dark(#8a8a91,#8e8e95)'],['Speling',Math.max(0,vrij),'light-dark(#d2d2d7,#48484b)']];
+  const delen=[['Vaste lasten',fix,'geld','bon','Ligt vast'],['Sparen',sp,'plan','spaar',`Voor ${jul('jullie','je')} doelen`],['Speling',Math.max(0,vrij),'','munt','Blijft over']];
   const boven=start?`<p class="soft">${jul('Wat leggen jullie samen in, en waar gaat het heen?','Wat zet je opzij, en waar gaat het heen?')}</p>`
-    :`<p class="big num">${eur(inc)}</p><p class="soft">${L.length>1?'leggen jullie samen in per maand':jul('gaat er per maand in de pot','zet je per maand opzij')}</p><div class="pot" aria-hidden="true">${delen.filter(x=>x[1]).map(x=>`<i style="flex:${x[1]} 0 0;background:${x[2]}"></i>`).join('')}</div>
-     <div style="margin-top:10px">${delen.map(x=>`<div class="key"><i style="background:${x[2]}"></i>${x[0]}<b class="num">${eur(x[1])}</b></div>`).join('')}</div>${vrij<0?`<p class="late s">${jul('Jullie komen','Je komt')} ${eur(-vrij)} per maand tekort. Leg meer in of spaar minder.</p>`:''}${link('inleg','Inleg aanpassen')}`;
+    :`<div class="blok"><p class="big num">${eur(inc)}</p><p class="soft">${L.length>1?'leggen jullie samen in per maand':jul('gaat er per maand in de pot','zet je per maand opzij')}</p><div class="pot" aria-hidden="true">${delen.filter(x=>x[1]).map(x=>`<i style="flex:${x[1]} 0 0;background:var(--${x[2]?'c-'+x[2]:'rand'})"></i>`).join('')}</div>
+     <div style="margin-top:10px">${delen.map(x=>`<div class="key">${tegel(x[3],x[2])}<span class="g">${x[0]}<span class="s soft">${x[4]}</span></span><b class="num">${eur(x[1])}</b></div>`).join('')}</div>${vrij<0?`<p class="late s">${jul('Jullie komen','Je komt')} ${eur(-vrij)} per maand tekort. Leg meer in of spaar minder.</p>`:''}${link('inleg','Inleg aanpassen','potlood')}</div>`;
   // Eerste keer: drie stappen, de volgende is de hoofdknop.
   const stappen=[[S.fix.length,`Zet ${jul('jullie','je')} vaste lasten erin`,S.fix.length?eur(fix)+' per maand':'Huur, energie, boodschappen','last','Begin met vaste lasten'],[S.goals.length,`Kies waar ${jul('jullie','je')} voor ${jul('sparen','spaart')}`,S.goals.length?eur(sp)+' per maand':'Mag ook later','spaardoel','Kies een spaardoel'],[inc,jul('Spreek de inleg af','Bepaal je inleg'),inc?eur(inc)+' per maand':jul('Gelijk verdeeld of naar salaris','Wat je per maand opzij zet'),'inleg',jul('Spreek de inleg af','Bepaal je inleg')]];
   const nu=!S.fix.length?stappen[0]:stappen[2];
   const uitleg=`<div class="rows" style="margin-top:14px">${stappen.map((x,i)=>stap(x[0],i+1,x[1],x[2],x[3])).join('')}</div><button class="btn wide" style="margin-top:16px" data-a="${nu[3]}">${nu[4]}</button>`;
   // Boodschappen: dezelfde bedragen als in het weekmenu en onder de lijst.
-  const g=begroting(),eten=g.b?`${sec('Boodschappen deze week',link('budget','Budget'))}<p class="num"><b>Circa ${eur(g.t)} van ${eur(g.b)}</b><span class="soft">, ${budgetOver(g.t,g.b)}</span></p>${budgetDelen()}`
-    :`${sec('Boodschappen deze week')}<button class="row" data-a="budget"><span class="g"><b class="num">Circa ${eur(g.t)}</b><span class="s soft">Zet een budget, dan plant het weekmenu mee</span></span>${ic('right','kk')}</button>`;
+  const g=begroting(),eten=g.b?`${sec('Boodschappen',link('budget','Budget','schuif'),'mand','win')}${budgetDelen(`<div class="row">${tegel('munt')}<span class="g"><b class="num">Circa ${eur(g.t)} van ${eur(g.b)}</b><span class="s soft">Alles samen, deze week</span></span>${g.t>g.b?budgetOver(g.t,g.b):label(`${eur(g.b-g.t)} over`,'goed')}</div>`)}`
+    :`${sec('Boodschappen','','mand','win')}<div class="rows"><button class="row" data-a="budget">${tegel('geld','geld')}<span class="g"><b class="num">Circa ${eur(g.t)}</b><span class="s soft">Zet een budget, dan plant het weekmenu mee</span></span>${ic('right','kk')}</button></div>`;
   // Gestort en bijgeschreven, per maand.
   const naarDoel=r2(pd.s?som(S.goals,g=>g.log?.[mk]):som(S.goals,g=>Math.min(+g.m||0,over(g)))),ja=h=>h.replace('class="row"','class="row ja"');
   const allen=L.every(p=>pd[p.id]);
-  const maand=`${sec('Inleg van '+fmt(today(),{month:'long'}),allen?`<span class="s soft">Compleet</span>`:'')}<div class="rows">${L.map(p=>ja(vink('gestort:'+p.id,pd[p.id],L.length>1?p.n:'Inleg',pd[p.id]?'Gestort':'Nog overmaken',`<span class="num">${eur(bedrag(p.id))}</span>`))).join('')}${naarDoel||pd.s?ja(vink('bijgeschreven',pd.s,'Naar de spaardoelen',pd.s?`Bijgeschreven bij ${jul('jullie','je')} doelen`:'Tik als het is overgemaakt',`<span class="num">${eur(naarDoel)}</span>`)):''}</div>`;
-  const doelen=`${sec('Sparen',link('spaardoel','Nieuw doel'))}${S.goals.map(doelKaart).join('')||`<p class="soft">Nog geen spaardoel. Kies iets en zie meteen wat ${jul('jullie','je')} per maand opzij ${jul('leggen','legt')}.</p>`}`;
-  const lasten=`${sec('Vaste lasten',link('last','Toevoegen'))}<div class="rows">${S.fix.slice().sort((a,b)=>b.v-a.v).map(x=>`<button class="row laag" data-a="last:${x.id}"><span class="g">${esc(x.n)}</span><span class="num">${eur(+x.v||0)}</span></button>`).join('')}<div class="row laag"><b class="g">Totaal per maand</b><b class="num">${eur(fix)}</b></div></div>`;
-  return`${top('Geld',{ik:1})}<div class="in">${boven}${start?uitleg+(S.goals.length?doelen:'')+(S.fix.length?lasten:''):eten+maand+doelen+lasten}</div>`}
+  const maand=`${sec('Inleg van '+fmt(today(),{month:'long'}),allen?label('Compleet','goed'):'','geld','geld')}<div class="rows">${L.map(p=>ja(vink('gestort:'+p.id,pd[p.id],L.length>1?p.n:'Inleg',pd[p.id]?label('Gestort','goed'):label('Nog overmaken','','klok'),`<b class="num">${eur(bedrag(p.id))}</b>${L.length>1?ava(p.id):''}`))).join('')}${naarDoel||pd.s?ja(vink('bijgeschreven',pd.s,'Naar de spaardoelen',pd.s?label('Bijgeschreven','goed'):'Tik als het is overgemaakt',`<b class="num">${eur(naarDoel)}</b>${tegel('spaar','plan','kl_')}`)):''}</div>`;
+  const doelen=`${sec('Sparen',link('spaardoel','Nieuw doel','plus'),'spaar','plan')}${S.goals.map(doelKaart).join('')||`<p class="soft">Nog geen spaardoel. Kies iets en zie meteen wat ${jul('jullie','je')} per maand opzij ${jul('leggen','legt')}.</p>`}`;
+  const lasten=`${sec('Vaste lasten',link('last','Toevoegen','plus'),'bon','geld')}<div class="rows">${S.fix.slice().sort((a,b)=>b.v-a.v).map(x=>`<button class="row laag" data-a="last:${x.id}">${tegel(icoonBij(x.n,'bon'),'geld')}<span class="g">${esc(x.n)}</span><span class="num">${eur(+x.v||0)}</span>${ic('right','kk')}</button>`).join('')}<div class="row laag tot"><b class="g">Totaal per maand</b><b class="num">${eur(fix)}</b></div></div>`;
+  return`${top('Geld',{ik:1})}<div class="in">${boven}${start?uitleg+(S.goals.length?doelen:'')+(S.fix.length?lasten:''):maand+eten+doelen+lasten}</div>`}
 
 // ---- schuiven aan een spaardoel laat meteen zien wat het doet, loslaten bewaart ----
 const doelVan=e=>{const id=e.target.dataset?.doel;return id&&S?.goals.find(g=>g.id==id)};
