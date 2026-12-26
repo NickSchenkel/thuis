@@ -66,17 +66,30 @@ De opslag is dezelfde als die van de vorige versie, met drie velden erbij. Besta
 
 ## Vormgeving
 
-Strak en rustig, op het niveau van bekende apps. De foto's en de inhoud geven kleur, de app zelf niet.
+Strak en rustig, op het niveau van bekende apps. Aan de vorm zie je wat iets is, aan de kleur waar het over gaat. Gebruik voor iedere soort altijd de bouwsteen uit `basis.js`.
 
-- **Kleuren**: wit of zwart, vier grijzen en inkt voor knoppen. `--accent` (rood) is alleen voor vandaag, te laat, nog niemand en boven budget. Geen gekleurde vlakken.
-- **Maten**: letters in Inter op 28, 20, 17, 15 en 13px (34 voor één groot bedrag). Ruimte in veelvouden van 4, zijkant 20px.
-- **Lijsten zijn rijen** (`.rows` met `.row`) met een dunne lijn, geen kaders of kaarten.
+| Wat | Hoe het eruitziet | Bouwsteen |
+|---|---|---|
+| Hoort bij elkaar | witte kaart op een grijze pagina, rijen met een dunne lijn | `.rows` met `.row`, of `.blok` |
+| Kop van een groep | buiten de kaart, met icoon | `sec(titel, knop, icoon, soort)` |
+| Soort of onderwerp | vierkant vlakje met icoon; klein zonder vlak in een regel tekst | `tegel(icoon, soort)`, `mini(icoon, soort)` |
+| Persoon | altijd rond, met letters, ook in een knop | `ava(w)`, `wieIn(p)`, `kiesWie(actie, w)` |
+| Status | klein label met lichte kleur, nooit aantikbaar | `label(tekst, 'let' of 'goed', icoon)` |
+| Kleine knop | grijze pil met icoon | `link(actie, tekst, icoon)` |
+| Hoofdknop | zwart, één per scherm | `.btn`, op Week `.pil.vol` |
+| Klaar | rond vinkje | `vink`, `regel` |
+| Aan of uit | schakelaar | `schakel` |
+| Verwijderen | rood met prullenbak | `.link.weg`, `.row.weg` |
+
+- **Zes soorten, zes kleuren**: `eten` oranje, `win` (boodschappen) groen, `klus` blauw, `plan` (en sparen) paars, `agenda` blauwgroen, `geld` grijsblauw. Geef een soort nooit een andere kleur. Voortgangsbalken gebruiken de kleur van hun soort. Kleur zit alleen in iconen, vlakjes, labels en balken.
+- **Rood** is alleen voor vandaag, te laat, nog niemand, boven budget en verwijderen.
+- **Een icoon helpt herkennen.** Zet er geen bij als elke rij hetzelfde icoon zou krijgen, zoals producten in de lijst. `icoonBij(naam, anders)` kiest bij plannen, doelen en vaste lasten een icoon bij de naam.
+- **Maten**: letters in Inter op 28, 20, 17, 15 en 13px (34 voor één groot bedrag). Ruimte in veelvouden van 4, zijkant 16px.
 - **Foto's**: `foto(gerecht)` geeft de eigen foto, een foto die bij de naam past, of een grijs vlak met een icoon. Toon nooit een foto die iets anders laat zien dan het gerecht. Makers staan in `foto/bronnen.txt`.
-- **Iconen**: Phosphor in `iconen.js`, gevuld voor het actieve tabblad.
-- **Kop**: `top(titel, {r, plus, ik, onder})`, blijft staan bij het scrollen. `app.js` geeft de statusbalk altijd de kleur van wat eraan grenst, ook van een foto. De onderkant hoort bij de onderbalk of het paneel. Dit was een uitdrukkelijke wens.
+- **Iconen**: Phosphor in `iconen.js`, één lijndikte. Gevuld alleen voor het actieve tabblad en in labels.
+- **Kop van een scherm**: `top(titel, {r, plus, ik, onder})`, blijft staan bij het scrollen. `app.js` geeft de statusbalk altijd de kleur van wat eraan grenst, ook van een foto. De onderkant hoort bij de onderbalk of het paneel. Dit was een uitdrukkelijke wens.
 - **Afvinken en aanpassen** zijn gescheiden: het rondje vinkt af, de tekst opent. In de boodschappenlijst vinkt de regel af en opent de prijs de details.
-- **Eén hoofdknop per scherm** (`.btn`), de rest is `.btn.alt`, `.link` of een rij. Raakvlakken minstens 44px.
-- Alles werkt op 360px breed, in licht en donker, en met `prefers-reduced-motion`. Geen emoji, geen hoofdletterlabels, geen tekeningen.
+- Raakvlakken minstens 44px. Alles werkt op 360px breed, in licht en donker, en met `prefers-reduced-motion`. Geen emoji, geen hoofdletterlabels, geen tekeningen.
 - Tekst is gewoon Nederlands, kort en zonder verwijt.
 
 ## Boodschappenbudget

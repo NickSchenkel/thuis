@@ -1,6 +1,6 @@
 // Koken en gerechten. Eerst het hele gerecht, daarna koken met één stap per scherm, groot genoeg om van een afstand te lezen.
 import {$,S,act,cap,diff,dish,esc,eten,eters,iedereen,laatst,leegDag,nl,num,porties,rel,today,toast,uid,WENSEN,naam,samen,solo,wie,ME} from '../gegevens.js';
-import {FOTO,dicht,doe,formulier,foto,heeftFoto,ic,kop,lijktOp,link,paneel} from '../basis.js';
+import {FOTO,dicht,doe,formulier,foto,heeftFoto,ic,kop,lijktOp,link,mini,paneel} from '../basis.js';
 import {CAT,getCat,ingText,matchAll,toIng} from '../winkel.js';
 import {STEPS,stepsOf} from '../begin.js';
 
@@ -15,8 +15,8 @@ export const bevatVan=d=>d.bevat??raad(d.ing);
 // ---- gerechten ----
 export const gegeten=d=>laatst(d.id)?rel(diff(today(),laatst(d.id))):'';
 const gerechten=()=>{const l=S.dishes.slice().sort((a,b)=>a.n.localeCompare(b.n,'nl'));
-  paneel(`${kop('Gerechten')}${l.length>7?`<label class="zoek">${ic('zoek','k')}<input id="gzoek" type="search" autocomplete="off" enterkeyhint="search" placeholder="Zoek een gerecht" aria-label="Zoek een gerecht"></label>`:''}<div class="rows" id="glijst">${l.map(d=>`<button class="row gr" data-a="recept:${d.id}" data-n="${esc(d.n.toLowerCase())}">${foto(d)}<span class="g"><b>${esc(d.n)}</b><span class="s soft">${d.min} min${gegeten(d)?', '+gegeten(d):''}</span></span>${ic('right','kk')}</button>`).join('')}<p class="soft row" id="gniets" ${l.length?'hidden':''}>${l.length?'Geen gerecht gevonden':'Nog geen gerechten. Begin met iets wat jullie vaak eten.'}</p></div>
-  <div class="vast"><button class="btn wide" data-a="gerecht:">Nieuw gerecht</button></div>`);$('sheet').scrollTop=0};
+  paneel(`${kop('Gerechten')}${l.length>7?`<label class="zoek">${ic('zoek','k')}<input id="gzoek" type="search" autocomplete="off" enterkeyhint="search" placeholder="Zoek een gerecht" aria-label="Zoek een gerecht"></label>`:''}<div class="rows" id="glijst">${l.map(d=>`<button class="row gr" data-a="recept:${d.id}" data-n="${esc(d.n.toLowerCase())}">${foto(d)}<span class="g"><b>${esc(d.n)}</b><span class="s soft">${ic('klok')}${d.min} min${gegeten(d)?', '+gegeten(d):''}</span></span>${ic('right','kk')}</button>`).join('')}<p class="soft row" id="gniets" ${l.length?'hidden':''}>${l.length?'Geen gerecht gevonden':'Nog geen gerechten. Begin met iets wat jullie vaak eten.'}</p></div>
+  <div class="vast"><button class="btn wide" data-a="gerecht:">${ic('plus','k')}Nieuw gerecht</button></div>`);$('sheet').scrollTop=0};
 
 // ---- eigen foto: klein genoeg om versleuteld mee te delen ----
 const LANG=32000;
@@ -58,10 +58,10 @@ const naamKok=w=>!wie(w).length?'Niemand':samen(w)?'Samen':wie(w).join()==ME?'Ji
 // Eerst het gerecht zelf: foto, wat je nodig hebt en alle stappen onder elkaar.
 function recept(){const st=stepsOf(d),w=S.week[k],nu=k==today()&&!w?.ok,vast=n=>n?`<div class="plak">${n}</div>`:'';
   paneel(`<div class="recept"><div class="over"><button class="round" data-a="dicht" aria-label="Terug">${ic('terug')}</button><button class="round" data-a="gerecht:${d.id}" aria-label="Gerecht aanpassen">${ic('potlood')}</button></div>${heeftFoto(d)?foto(d,0):''}
-  <div class="in kopje"><h1 tabindex="-1" id="stap">${esc(d.n)}</h1><div class="feit"><div><span class="s soft">Tijd</span><b>${d.min} min</b></div><div><span class="s soft">Personen</span><b class="num">${eet}</b></div>${solo()&&k?'':`<div><span class="s soft">${k?'Kookt':'Laatst'}</span><b>${k?naamKok(w?.w):cap(gegeten(d)||'nog niet')}</b></div>`}</div>
-  ${d.ing.length?`<h2>Ingrediënten</h2>${p!=eet?`<p class="soft s">Samen ${nl(+p.toFixed(2))} porties</p>`:''}<div>${d.ing.map(x=>`<div class="ing"><span>${esc(cap(x.n))}</span><span class="soft num">${maat(x)}</span></div>`).join('')}</div>`:''}
-  <h2>Bereiding</h2>${st.length?`<ol class="bereid">${st.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:`<p class="soft" style="padding:8px 0 24px">Er staat nog geen bereiding bij.</p>`}${d.url?`<a class="link" style="margin-bottom:20px;gap:8px" target="_blank" rel="noopener noreferrer" href="${esc(d.url)}">${ic('link','k')}Open het recept online</a>`:''}</div>
-  ${vast(st.length?'<button class="btn" data-a="stap:1">Begin met koken</button>':nu?'<button class="btn" data-a="opgediend">Aan tafel</button>':'')}</div>`,'full')}
+  <div class="in kopje"><h1 tabindex="-1" id="stap">${esc(d.n)}</h1><div class="blok"><div class="feit"><div><span class="s soft">${mini('klok')}Tijd</span><b>${d.min} min</b></div><div><span class="s soft">${mini('personen')}Personen</span><b class="num">${eet}</b></div>${solo()&&k?'':`<div><span class="s soft">${mini(k?'kook':'agenda')}${k?'Kookt':'Laatst'}</span><b>${k?naamKok(w?.w):cap(gegeten(d)||'nog niet')}</b></div>`}</div></div>
+  ${d.ing.length?`<h2>${mini('mand','win')}Ingrediënten</h2>${p!=eet?`<p class="soft s">Samen ${nl(+p.toFixed(2))} porties</p>`:''}<div class="rows">${d.ing.map(x=>`<div class="ing"><span>${esc(cap(x.n))}</span><span class="soft num">${maat(x)}</span></div>`).join('')}</div>`:''}
+  <h2>${mini('kook','eten')}Bereiding</h2>${st.length?`<ol class="bereid">${st.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:`<p class="soft" style="padding:8px 0 24px">Er staat nog geen bereiding bij.</p>`}${d.url?`<a class="pil" style="margin:16px 0 20px" target="_blank" rel="noopener noreferrer" href="${esc(d.url)}">${ic('link')}Open het recept online</a>`:''}</div>
+  ${vast(st.length?`<button class="btn" data-a="stap:1">${ic('kook','k')}Begin met koken</button>`:nu?`<button class="btn" data-a="opgediend">${ic('vork','k')}Aan tafel</button>`:'')}</div>`,'full')}
 function stap(){
   const st=stepsOf(d),n=st.length;i=Math.min(i,n);if(!i)return recept();const t=tijden(st[i-1]);
   paneel(`<div class="kook"><div class="bar"><b>${esc(d.n)}</b><button class="round" data-a="dicht" aria-label="Sluit">${ic('x')}</button></div><div class="dots" aria-hidden="true">${st.map((_,j)=>`<i class="${j<i?'on':''}"></i>`).join('')}</div>
