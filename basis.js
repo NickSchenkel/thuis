@@ -24,7 +24,9 @@ export const pr=(v,c='')=>`<span class="pr"><i style="width:${Math.max(0,Math.mi
 // Wie doet het: kiezers verdwijnen vanzelf als er maar één iemand is.
 export const wieKnop=(soort,id,w)=>solo()?'':`<button class="round" data-a="wie:${soort}:${id}" aria-label="Wie doet dit? Nu ${wie(w).length?esc(naam(w)):'niemand'}">${ava(w)}</button>`;
 export const kiesWie=(a,w)=>`<div class="wie" role="group">${doeners().map(p=>`<button data-a="${a}:${p.id}" aria-pressed="${wie(w).includes(p.id)}">${ava(p.id)}${esc(p.id==ik()?'Ik':p.n)}</button>`).join('')}</div>`;
-export const klusRij=c=>{const n=due(c);return`<div class="row"><button class="t" role="checkbox" aria-checked="false" data-a="klus:${c.id}">${TICK}<span class="g"><b>${esc(c.n)}</b><span class="s ${n<0?'late':'soft'}">${n<0?`${-n} ${n==-1?'dag':'dagen'} over tijd`:cap(rel(n))}</span></span></button>${wieKnop('klus',c.id,c.w)}</div>`};
+// Rond vinkje om af te ronden, tekst om aan te passen, rondje rechts voor wie.
+export const regel=(vink,open,af,t,s,laat,r)=>`<div class="row${af?' af':''}"><button class="vk" role="checkbox" aria-checked="${!!af}" aria-label="${esc(t)}" data-a="${vink}">${TICK}</button><button class="g" data-a="${open}"><b>${esc(t)}</b><span class="s ${laat?'late':'soft'}">${s}</span></button>${r}</div>`;
+export const klusRij=c=>{const n=due(c);return regel('klus:'+c.id,'klusopen:'+c.id,0,c.n,n<0?`${-n} ${n==-1?'dag':'dagen'} over tijd`:cap(rel(n)),n<0,wieKnop('klus',c.id,c.w))};
 
 // ---- paneel ----
 export const kop=t=>`<div class="sh"><h2 tabindex="-1">${esc(t)}</h2><button class="round" data-a="dicht" aria-label="Sluit">${ic('x')}</button></div>`;

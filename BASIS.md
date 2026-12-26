@@ -37,6 +37,9 @@ Acties die andere schermen mogen gebruiken, via `data-a` of `doe('naam', waarde)
 | `wie:klus:id`, `wie:taak:id` | wie doet dit | app.js |
 | `dag:datum` | een dag in het weekmenu | week.js |
 | `kook:datum`, `recept:id` | kookstand | koken.js |
+| `klusopen:id`, `taakopen:plan:id` | klus of taak aanpassen | huis.js, plan.js |
+| `nieuweklus`, `nieuwplan` | klus of plan maken | huis.js, plan.js |
+| `spaarplan:plan` | sparen voor een plan | geld.js |
 | `ronde:datum` | een boodschappenronde | boodschappen.js |
 | `vanavond` | de lijst voor vandaag | boodschappen.js |
 | `nieuw` | toevoegen | toevoegen.js |
@@ -62,6 +65,7 @@ De opslag is dezelfde als die van de vorige versie, met drie velden erbij. Besta
 
 - **Kleur betekent iets.** Tafelkleed (`.cloth`, `.tint` met `kleur(gerecht)`) hoort bij een gerecht of plan, de rondjes horen bij personen, geel bij de lijst, blauw bij huis, roze bij geld. Knoppen zijn altijd inkt. `--late` is alleen voor te laat of nog niemand.
 - **Lijsten zijn rijen**, geen kaders: `.rows` met `.row`. Kaarten alleen voor plannen en open vragen.
+- **Afvinken en aanpassen** zijn gescheiden bij klussen en taken (`regel()`): het rondje vinkt af, de tekst opent. Alleen in de boodschappenlijst vinkt de hele regel af.
 - **Eén hoofdknop per scherm** (`.btn`), de rest is `.btn.alt` of `.link`.
 - Elk scherm begint met `<header class="top …">` met een kleurvlak tot de schermrand. `app.js` geeft de statusbalk die kleur. De onderkant hoort bij de onderbalk of het paneel. Dit was een uitdrukkelijke wens.
 - Titels in Gabarito, tekst in Figtree van 17px, nooit kleiner dan 13px. Raakvlakken minstens 44px. Geen hoofdletterlabels, geen emoji.
