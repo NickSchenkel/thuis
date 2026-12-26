@@ -135,6 +135,20 @@ dialog.full{max-height:none;height:100dvh;border-radius:0}
 .pot{display:flex;gap:3px;height:58px;border-radius:17px;overflow:hidden;margin-top:18px}.pot i{display:block}.key{display:flex;align-items:center;gap:12px;min-height:44px}.key i{width:16px;height:16px;border-radius:5px;flex:none}.key b{margin-left:auto;font-weight:650}
 input[type=range]{width:100%;height:44px;margin:4px 0 0;accent-color:var(--ink)}
 
+/* ==== geld en huishouden ==== */
+fieldset.f{margin-inline:0}
+.tint .big{font-size:64px;margin-top:8px}.tint .big.lang{font-size:clamp(40px,12.5vw,56px)}.tint .key+.key{margin-top:-6px}
+.row.laag{min-height:54px}.row>.ic{color:var(--soft);width:20px;height:20px}
+.nr{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--field);font-weight:700}.nr.ok{background:var(--ok);color:var(--bg)}.nr .ic{width:19px;height:19px;stroke-width:3}
+.klaarmerk{display:flex;align-items:center;gap:5px;font-weight:620}.klaarmerk .ic{width:18px;height:18px;stroke-width:3;color:var(--ok)}
+.doel+.doel{margin-top:26px}.doel .kopje{font:700 19px/1.15 Gabarito,sans-serif}.doel .paar{display:flex;justify-content:space-between;gap:12px;margin-top:12px}.doel .paar b{text-align:right;font-weight:650}.doel .regeltje{margin-top:8px}
+.uitkomst{margin-top:20px;border-radius:22px;background:light-dark(#fde4ec,#38222d);padding:16px 18px 18px}.uitkomst .big{font-size:38px;margin-bottom:4px}.uitkomst #jt span{display:block;margin-top:2px}.uitkomst .btn.alt{background:var(--bg)}
+.sh .terug{margin:0 -4px 0 -12px}.sh .terug+h2{flex:1}
+.lid{display:flex;align-items:flex-end;gap:8px;margin-top:12px}.lid .f{flex:1;margin:0}.lid .fld{margin:0}.lid .opts{flex:none}.lid .opts label{min-height:58px;border-radius:17px}
+.stapje{display:flex;gap:14px;margin-top:22px}.stapje .g{flex:1}.stapje h3{line-height:34px}
+.kiesbestand{position:relative}.kiesbestand input{position:absolute;inset:0;width:100%;height:100%;opacity:0}.kiesbestand:focus-within{outline:3px solid var(--ink);outline-offset:2px}
+.welkom{min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding-bottom:calc(28px + env(safe-area-inset-bottom,0px));margin-bottom:calc(-150px - env(safe-area-inset-bottom,0px))}.welkom h1{font-size:60px}.welkom .pl{width:min(62vw,260px);margin:0 auto 26px}.welkom p{font-size:19px;margin-top:8px}.welkom .btn.alt{background:light-dark(#ffffffa6,#ffffff1f)}
+
 /* ==== koken ==== */
 .kook{display:flex;flex-direction:column;height:100%;padding:calc(10px + env(safe-area-inset-top,0px)) 0 calc(16px + env(safe-area-inset-bottom,0px))}
 .dots{display:flex;gap:5px;margin-top:8px}.dots i{flex:1;height:6px;border-radius:3px;background:light-dark(#1b183026,#ffffff2b)}.dots i.on{background:var(--ink)}

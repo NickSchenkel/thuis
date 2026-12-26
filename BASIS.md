@@ -43,6 +43,8 @@ Acties die andere schermen mogen gebruiken, via `data-a` of `doe('naam', waarde)
 | `klus:id` | klus afvinken | huis.js |
 | `taak:id` | plantaak afvinken | plan.js |
 | `plan:id` | één plan | plan.js |
+| `spaarplan:plan-id` | sparen voor een plan, bestaand of nieuw | geld.js |
+| `spaardoel:id`, `last:id` | spaardoel of vaste last, zonder id een nieuwe | geld.js |
 | `instellingen` | instellingen | instellingen.js |
 
 ## Gegevens
@@ -50,11 +52,11 @@ Acties die andere schermen mogen gebruiken, via `data-a` of `doe('naam', waarde)
 De opslag is dezelfde als die van de vorige versie, met drie velden erbij. Bestaande gegevens worden niet omgezet. Lees oude velden daarom altijd via de functies en schrijf altijd de nieuwe vorm.
 
 - **Wie** (`w`): lijst van personen, leeg is nog niemand. Lees met `wie()`, `naam()`, `doet()`; wissel met `wissel()`.
-- **Personen**: `mensen()`, met `doet` (0 is wel mee-eten, geen taken), `portie` (een kind bijvoorbeeld 0.5) en `niet` (wat iemand niet eet). De namen van `a` en `b` staan in `S.names`, de rest in `S.people`.
+- **Personen**: `mensen()`, met `doet` (0 is wel mee-eten, geen taken), `portie` (een kind bijvoorbeeld 0.5) en `niet` (wat iemand niet eet: tekst of een lijst, lees met `nietLijst()`). De namen van `a` en `b` staan in `S.names`, de rest in `S.people`.
 - **Eters per dag**: `mee` (lijst van personen) en `gast` (aantal). Lees met `meeEters()`, `gasten()`, `eters()`, `porties()`. Gerechten staan genoteerd voor twee porties.
 - **Rondes** (`S.rondes[datum] = {w, af}`): gelden vanaf die dag tot de volgende. `af` is gehaald. Gebruik `rondes()`, `rondeVan()`, `rondeDagen()`, `haler()`, `zetRonde()`, `schuifRonde()`.
 - **Uit** (`S.uit = {huis:1, geld:1}`): onderdelen die een huishouden niet gebruikt. Lees met `aan()`.
-- **Gerecht**: `bevat` (lijst, bijvoorbeeld `['vis']`) hoort bij `niet`. `nietVoor(gerecht, mee)` geeft wie het niet eet.
+- **Gerecht**: `bevat` (lijst, bijvoorbeeld `['vis']`) hoort bij `niet`. Beide gebruiken alleen de woorden uit `WENSEN`. `nietVoor(gerecht, mee)` geeft wie het niet eet.
 
 ## Vormgeving
 
