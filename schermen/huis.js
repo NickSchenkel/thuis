@@ -1,8 +1,8 @@
 // Huis: elk verlicht raam is een klus die aan de beurt is. Eronder alle plannen en de klussen, en in een tweede weergave de maandkalender.
 import {$,EV,LOS,ME,S,act,cap,days,diff,doeners,doet,dt,due,eten,evs,evState,esc,fmt,ik,loose,naam,nietThuis,num,plans,plus,rel,render,solo,today,uid,wanneer,whole,wie} from '../gegevens.js';
-import {bar,dicht,formulier,ic,link,plate,sec,seg,wieKnop} from '../basis.js';
+import {bar,dicht,formulier,ic,link,plate,regel,sec,seg,wieKnop} from '../basis.js';
 import {ingText,toIng} from '../winkel.js';
-import {geweest,planKaart,planKeuze,planKleur,producten,regel,taakRij} from './plan.js';
+import {geweest,planKaart,planKeuze,planKleur,producten,taakRij} from './plan.js';
 
 let deel='overzicht', alles=false, maand='', kies='';
 const VAST='2026-01-01', drop=(l,id)=>{const i=l.findIndex(x=>x.id==id);if(i>=0)l.splice(i,1)};

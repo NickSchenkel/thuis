@@ -1,6 +1,6 @@
 // Grote plannen: aftellen, de volgende stap, wat nog niemand doet en de rest op volgorde of per fase.
 import {S,LOS,aan,act,cap,diff,doeners,esc,eur,fmt,ik,nl,num,plans,plus,rel,render,solo,stand,today,uid,wanneer,whole,wie} from '../gegevens.js';
-import {TICK,ava,doe,formulier,ic,kop,link,paneel,pr,sec,seg,wieKnop} from '../basis.js';
+import {ava,doe,formulier,ic,kop,link,paneel,pr,regel,sec,seg,wieKnop} from '../basis.js';
 import {CAT,getCat,ingText,matchAll,toIng} from '../winkel.js';
 import {moveTasks} from '../begin.js';
 
@@ -17,8 +17,6 @@ export const planKleur=p=>p.c||KLEUR[Math.max(0,S.projects.filter(x=>x.id!=LOS).
 const vrijeKleur=()=>{const l=plans().map(planKleur);return KLEUR.find(c=>!l.includes(c))||KLEUR[l.length%KLEUR.length]};
 export const nogDagen=n=>n>1?`${n} dagen`:cap(rel(n));
 const datum=k=>fmt(k,{day:'numeric',month:'long',...(Math.abs(diff(today(),k))<300?{}:{year:'numeric'})});
-// Rond vinkje om af te ronden, tekst om aan te passen, rondje rechts voor wie.
-export const regel=(vink,open,af,t,s,laat,r)=>`<div class="row${af?' af':''}"><button class="vk" role="checkbox" aria-checked="${!!af}" aria-label="${esc(t)}" data-a="${vink}">${TICK}</button><button class="g" data-a="${open}"><b>${esc(t)}</b><span class="s ${laat?'late':'soft'}">${s}</span></button>${r}</div>`;
 export const taakRij=(p,t)=>{const d=wanneer(p,t),k=plus(p.key,t.off),laat=!t.done&&d<0;
   return regel('taak:'+t.id,`taakopen:${p.id}:${t.id}`,t.done,t.n,[laat?`Stond voor ${datum(k)}`:t.done||d>13?datum(k):cap(rel(d)),t.cost?eur(t.cost).replace(' ','\u00a0'):'',t.buy?.length&&!t.done?t.got?'spullen in huis':`${t.buy.length} voor de lijst`:''].filter(Boolean).join(', '),laat,wieKnop('taak',t.id,t.w))};
 // Een plan is geweest als de dag voorbij is en er niets meer openstaat.

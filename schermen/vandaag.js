@@ -1,6 +1,6 @@
 // Vandaag beantwoordt: wat eten we, wat is er nodig, wie haalt, wie kookt. Daarna: wat ligt nog open, met één tik te regelen.
 import {EASY,ME,PROEF,S,aan,act,busy,cap,conf,dag,dagTaken,days,diff,dish,doeners,due,esc,eten,eters,evs,fmt,haler,ik,laatst,LOS,meeEters,moment,naam,nietThuis,nietVoor,plus,rel,render,rondes,rondeVan,samen,short,solo,stand,today,wanneer,werkt,whole,wie,zetDag,zetIk,zetRonde} from '../gegevens.js';
-import {ava,bar,dicht,ic,kiesWie,kleur,klusRij,kop,link,paneel,plate,sec,vink} from '../basis.js';
+import {ava,bar,dicht,ic,kiesWie,kleur,klusRij,kop,link,paneel,plate,regel,sec} from '../basis.js';
 import {lijst,teHalen} from '../winkel.js';
 const vork='<svg class="cut l" viewBox="0 0 34 170" aria-hidden="true"><path d="M5 6v36q0 14 12 14v108M29 6v36q0 14-12 14M17 6v42"/></svg>',mes='<svg class="cut r" viewBox="0 0 34 170" aria-hidden="true"><path d="M12 164V6q17 18 17 62t-17 34"/></svg>';
 const nogniet='<span class="late">Nog niemand</span>', stuks=n=>`${n} ${n==1?'product':'producten'}`;
@@ -66,7 +66,7 @@ export function teken(){
   const huis=aan('huis'),nu=huis?S.chores.filter(c=>due(c)<=0).sort((x,y)=>due(x)/x.ev-due(y)/y.ev):[],vanMij=nu.filter(mijn),niemand=nu.filter(c=>!mijn(c)&&!wie(c.w).length);
   const taken=huis?whole(S).flatMap(q=>stand(q).open.filter(x=>mijn(x)&&wanneer(q,x)<=5).map(x=>[q,x])).sort((x,y)=>wanneer(...x)-wanneer(...y)):[];
   const doen=[...(!tafel&&inRonde&&r.w.length&&mijn(r)?[`<button class="row" data-a="ronde:${r.d}"><span class="g"><b>Boodschappen halen</b><span class="s soft">${stuks(inRonde)}</span></span>${ic('right')}</button>`]:[]),
-    ...taken.map(([q,x])=>{const n=wanneer(q,x);return vink('taak:'+x.id,0,x.n,(q.id==LOS?'':esc(q.n)+', ')+(n<0?'<span class="late">had al gemoeten</span>':q.id==LOS?cap(rel(n)):rel(n)))}),...[...vanMij,...niemand].map(klusRij)];
+    ...taken.map(([q,x])=>{const n=wanneer(q,x);return regel('taak:'+x.id,`taakopen:${q.id}:${x.id}`,0,x.n,(q.id==LOS?'':esc(q.n)+', ')+(n<0?'<span class="late">had al gemoeten</span>':q.id==LOS?cap(rel(n)):rel(n)),0,'')}),...[...vanMij,...niemand].map(klusRij)];
   const ander=doeners().filter(q=>q.id!=ik()).map(q=>[q,nu.filter(c=>!mijn(c)&&wie(c.w)[0]==q.id)]).filter(x=>x[1].length);
   const klok=`${String(uur()).padStart(2,'0')}:${String(new Date().getMinutes()).padStart(2,'0')}`,ag=evs(t).filter(e=>e.all||e.e>klok||e.f>klok);
   const mo=plus(t,1),dm=eten(mo),wm=S.week[mo]||{},em=evs(mo),v=vragen();
