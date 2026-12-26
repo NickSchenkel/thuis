@@ -128,6 +128,11 @@ dialog.full{max-height:none;height:100dvh;border-radius:0}
 
 .ronden{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:16px calc(var(--gut)*-1) 0;padding:0 var(--gut)}.ronden button{flex:none;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 16px;border-radius:23px;background:light-dark(#fff9,#ffffff1a);font-weight:620}.ronden button:has(.duo),.ronden button:has(.ava){padding-left:8px}.ronden [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .dgn{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.dgn button{min-height:58px;border-radius:15px;text-align:center;font-size:14px;background:var(--field)}.dgn b{display:block;font-size:18px}.dgn [aria-pressed=true]{background:var(--ink);color:var(--bg)}.dgn :disabled{opacity:.35}
+/* .f is ook de klasse van een formulierveld; een rond knopje met .f hoort die marge niet te krijgen. */
+.round.f{display:grid;margin-top:0}
+.lijst{padding-top:8px}.lijst>.row+.row,.lijst .rows .rows{border-top:1px solid var(--line)}
+.klaar .btn{box-shadow:0 0 0 4px var(--bg)}.qty{white-space:nowrap;max-width:45%;overflow:hidden;text-overflow:ellipsis}
+.nwm{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin-top:6px;color:var(--ok);font-weight:650}.nwm .link{color:var(--ink);flex:none}
 
 /* ==== huis ==== */
 .sky{background:var(--sky);overflow:hidden}.sky h1{margin-top:4px}.sky .huis{width:100%;margin-top:-30px;max-height:260px}

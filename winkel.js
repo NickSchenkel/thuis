@@ -56,3 +56,40 @@ export function lijst(f,thuis){
   return[...m.values(),...(dag||thuis||!eerste?[]:S.extra).map(e=>({id:e.id,n:e.n,q:e.k||1,u:'',a:aisle(e.n),x:1,by:e.by,ah:e.ah,for:new Set()}))].map(o=>({...o,k:o.x?o.q:(o.c||0)+(o.q||!o.c?o.ah?packs(o.ah,o.q,o.u):1:0)}));
 }
 export const teHalen=l=>l.filter(x=>!S.got[x.id]), kosten=l=>l.reduce((t,x)=>t+(x.ah?price(x.ah)*x.k:0),0);
+
+// ---- in de kar, per dag ----
+// Twee rondes kunnen allebei uien nodig hebben. S.got[id] houdt daarom bij voor welke dagen iets in de kar ligt: '2026-12-26,2026-12-28',
+// met 'taak' voor spullen bij een plantaak. Een 1 (los product, of een vinkje van de vorige versie) geldt voor alles.
+const vraagt=(id,f)=>{const dag=typeof f=='string',m=new Map();
+  for(const k of dag?[f]:f?rondeDagen(f):days()){const w=S.week[k],d=w&&!w.ok&&!w.in&&eten(k),l=d?d.ing.filter(i=>gid(i)==id):[];if(l.length)m.set(k,{d:k,n:d.n,q:l.reduce((n,i)=>n+i.q,0)*porties(w)/2,c:0})}
+  if(!dag&&(!f||f==rondes()[0]))for(const t of buyTasks())for(const i of t.buy)if(gid(i)==id){const o=m.get('taak')||{d:'taak',n:t.n,q:0,c:0};if(i.u)o.q+=i.q;else o.c+=i.q||1;m.set('taak',o)}
+  return[...m.values()]};
+export const ligt=(id,k)=>{const v=S.got[id];return typeof v=='string'?v.split(',').includes(k):!!v};
+// Waar een regel voor is: [{d:datum of 'taak', n:gerecht of taak, q, c}].
+export const waarvoor=(x,f)=>x.x?[]:vraagt(x.id,f);
+// De lijst in tweeën: {open, kar}. Is een product voor een deel van de dagen gepakt, dan staat het in allebei, elk met zijn eigen aantal.
+export function verdeel(f){const open=[],kar=[];
+  for(const x of lijst(f)){if(x.x){(S.got[x.id]?kar:open).push(x);continue}
+    const l=vraagt(x.id,f),a=l.filter(p=>ligt(x.id,p.d)),b=l.filter(p=>!a.includes(p));
+    const deel=p=>{const q=p.reduce((n,o)=>n+o.q,0),c=p.reduce((n,o)=>n+o.c,0);return{...x,q,c,k:c+(q||!c?x.ah?packs(x.ah,q,x.u):1:0),for:new Set(p.map(o=>o.n))}};
+    if(!a.length)open.push(x);else if(!b.length)kar.push(x);else{open.push(deel(b));kar.push(deel(a))}}
+  return{open,kar}}
+// In de kar leggen of eruit halen, voor de dagen van f. Alleen binnen act().
+export function legInKar(id,f,erin){if(S.extra.some(e=>e.id==id)){if(erin)S.got[id]=1;else delete S.got[id];return}
+  const nu=new Set(vraagt(id).map(p=>p.d).filter(k=>ligt(id,k)));for(const p of vraagt(id,f))erin?nu.add(p.d):nu.delete(p.d);
+  if(nu.size)S.got[id]=[...nu].join(',');else delete S.got[id]}
+// Klaar met winkelen: gerechten waar alles voor is worden 'in huis', losse producten gaan naar vaak gekocht. Alleen binnen act().
+export function ruimOp(f){const{kar}=verdeel(f),dagen=typeof f=='string'?[f]:f?rondeDagen(f):days(),taken=typeof f!='string'&&(!f||f==rondes()[0])?buyTasks():[];
+  const over=new Map(Object.keys(S.got).map(id=>[id,vraagt(id).map(p=>p.d).filter(k=>ligt(id,k))]));
+  const compleet=dagen.filter(k=>{const w=S.week[k],d=w&&!w.ok&&!w.in&&eten(k);return d&&d.ing.length&&d.ing.every(i=>ligt(gid(i),k)||inStock(i))}),af=taken.filter(t=>t.buy.every(i=>ligt(gid(i),'taak')||inStock(i)));
+  for(const k of compleet)S.week[k].in=1;for(const t of af)t.got=1;
+  const weg=new Set();
+  for(const x of kar){if(!x.x){if(S.stock[sk(x)]==2)S.stock[sk(x)]=1;continue}
+    const q=x.ah?'ah'+x.ah.i:x.n.toLowerCase();S.often[q]={n:x.n,ah:x.ah||null,c:(S.often[q]?.c||0)+1};weg.add(x.id);delete S.got[x.id]}
+  for(let i=S.extra.length;i--;)if(weg.has(S.extra[i].id))S.extra.splice(i,1);
+  // Vinkjes blijven alleen staan voor wat nog niet compleet is.
+  for(const[id,l]of over){if(S.extra.some(e=>e.id==id)||weg.has(id))continue;const nog=new Set(vraagt(id).map(p=>p.d)),r=l.filter(k=>nog.has(k));if(r.length)S.got[id]=r.join(',');else delete S.got[id]}}
+// Een ander product voor alles wat hetzelfde heet of hetzelfde product was. Vinkje en 'op' verhuizen mee. Alleen binnen act().
+export function anderProduct(x,p){if(x.x){Object.assign(S.extra.find(e=>e.id==x.id),{ah:p,n:p.n});return}
+  for(const i of allIng()){const id=gid(i),oud=sk(i);if(id!=x.id&&i.n.toLowerCase()!=x.n.toLowerCase())continue;i.ah=p;const nieuw=gid(i);if(nieuw==id)continue;
+    if(S.got[id]){S.got[nieuw]??=S.got[id];delete S.got[id]}if(S.stock[oud]==2){S.stock[sk(i)]=2;delete S.stock[oud]}}}
