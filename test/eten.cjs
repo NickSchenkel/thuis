@@ -6,9 +6,7 @@ const soort={'.html':'text/html','.js':'text/javascript','.css':'text/css','.jso
 (async()=>{
   const s=http.createServer((q,a)=>{const f=path.join(map,q.url.split('?')[0]);if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){a.writeHead(404);return a.end()}a.writeHead(200,{'content-type':soort[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(a)});await new Promise(r=>s.listen(0,r));
   const b=await chromium.launch(),url=`http://localhost:${s.address().port}/proef.html`;
-  const tel=async(o={})=>{const c=await b.newContext({viewport:{width:390,height:800},locale:'nl-NL',...o});
-    // Zonder koppeling maakt de app elke vijf seconden de agenda leeg; hier blijft de verzonnen agenda staan.
-    await c.addInitScript(()=>{const s=setInterval;window.setInterval=(f,t)=>t==5000?0:s(f,t)});const p=await c.newPage();p.setDefaultTimeout(4000);p.on('pageerror',e=>ok('geen scriptfout',false,e.stack));p.on('console',m=>{if(m.type()=='error'&&!/404/.test(m.text()))ok('geen melding',false,m.text())});await p.goto(url+'#week');await p.waitForSelector('.band');await p.waitForTimeout(150);
+  const tel=async(o={})=>{const c=await b.newContext({viewport:{width:390,height:800},locale:'nl-NL',...o}); const p=await c.newPage();p.setDefaultTimeout(4000);p.on('pageerror',e=>ok('geen scriptfout',false,e.stack));p.on('console',m=>{if(m.type()=='error'&&!/404/.test(m.text()))ok('geen melding',false,m.text())});await p.goto(url+'#week');await p.waitForSelector('.band');await p.waitForTimeout(150);
     await p.evaluate(async()=>{const g=await import('./gegevens.js'),v=await import('./proef.js');g.proefAgenda([...v.agenda().filter(e=>!/werk/.test(e.n)),{d:g.plus(g.today(),3),n:'Bruiloft van Eva',f:'17:00',e:'23:00'}]);g.render()});return p};
   const foto=async(p,n,full)=>{if(uit){await p.waitForTimeout(350);await p.screenshot({path:path.join(uit,n+'.png'),fullPage:!!full})}};
   const G=(p,f,x)=>p.evaluate(new Function('x',`return import('./gegevens.js').then(g=>(${f})(g,x))`),x);
@@ -28,7 +26,7 @@ const soort={'.html':'text/html','.js':'text/javascript','.css':'text/css','.jso
   await tik(p,'dag:'+D[2]);await foto(p,'dag');await breed(p,'dag');await tik(p,'kookt:a');await tik(p,'kookt:b');ok('samen koken',(await week(p,2)).w.join()=='a,b');
   await tik(p,'mee:a');await tik(p,'mee:b');ok('er eet altijd iemand mee',(await week(p,2)).mee.join()=='b');
   await tik(p,'gast:1');await tik(p,'mee:b');await tik(p,'gast:-1');w=await week(p,2);ok('alleen gasten mag, niemand niet',w.gast==1&&!w.mee.length,JSON.stringify(w));await tik(p,'mee:a');
-  await tik(p,'haalt:a');ok('ronde krijgt iemand',await G(p,g=>g.S.rondes[g.plus(g.today(),2)].w.join()=='a'));await tik(p,'dicht');
+  await tik(p,'haaltdag:a');ok('ronde krijgt iemand',await G(p,g=>g.S.rondes[g.plus(g.today(),2)].w.join()=='a'));await tik(p,'dicht');
   // ruilen: gasten blijven bij hun avond
   const voor=[await week(p,4),await week(p,1)];await tik(p,'dag:'+D[4]);await tik(p,'ruil:'+D[1]);let na=[await week(p,4),await week(p,1)];
   ok('ruilen wisselt het gerecht, niet de gasten',na[0].d==voor[1].d&&na[1].d==voor[0].d&&na[0].gast==2&&na[1].gast==0&&na[0].w.join()==voor[0].w.join(),JSON.stringify(na));

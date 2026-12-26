@@ -38,7 +38,7 @@ const zet=(k,d,w)=>{const o=S.week[k],had=o&&dish(o.d),een=kanKoken(k);zetDag(k,
 // Zonder ronde begint de volgende vandaag, of morgen als er vandaag al gehaald is.
 const nieuweRonde=k=>S.rondes[today()]?.af&&k>today()?plus(today(),1):today();
 function haalt(k){const r=rondeVan(k),w=haler(k);if(S.week[k].in)return'<div class="set"><span>Haalt</span><span class="soft">Alles is in huis</span></div>';
-  return w.length?`<button class="set" data-a="ronde:${r.d}"><span>Haalt</span><span class="link">${esc(samen(w)?'Samen':w[0]==ik()&&w.length==1?'Ik':naam(w))}, ${r.d<today()?'vandaag':r.d==today()?'vandaag':dag(r.d)}</span></button>`:`<div class="set"><span>Haalt</span>${kiesWie('haalt',[])}</div>`}
+  return w.length?`<button class="set" data-a="ronde:${r.d}"><span>Haalt</span><span class="link">${esc(samen(w)?'Samen':w[0]==ik()&&w.length==1?'Ik':naam(w))}, ${r.d<today()?'vandaag':r.d==today()?'vandaag':dag(r.d)}</span></button>`:`<div class="set"><span>Haalt</span>${kiesWie('haaltdag',[])}</div>`}
 function dagpaneel(k){K=k;const w=S.week[k]||{},d=eten(k),u=nietThuis(k),e=regels(k),b=busy(k),weg=werkers(k),n=d?nietDoor(d,meeEters(w)):[];
   const r=rang(k).filter(x=>x!=d),top=r.slice(0,8),ruil=d&&!w.ok?days().filter(x=>x!=k&&!nietThuis(x)&&!S.week[x]?.ok):[];
   const tegel=x=>`<button class="tint" style="${kleur(x)}" data-a="kies:${x.id}" aria-pressed="${x==d}">${plate(x.art)}<b>${esc(x.n)}</b><span>${x==d?'Gekozen':waarom(x,k)}</span></button>`;
@@ -75,7 +75,7 @@ export const acties={
   kookt(i){pas(K,w=>w.w=wissel(w.w,i));vers()},
   mee(i){pas(K,w=>{const m=wissel(w.mee,i);if(m.length+w.gast){w.mee=m;delete w.in}});vers()},
   gast(n){pas(K,w=>{const g=Math.max(w.mee.length?0:1,Math.min(20,w.gast+ +n));if(g!=w.gast){w.gast=g;delete w.in}});vers()},
-  haalt(i){act('',()=>{const r=rondeVan(K);zetRonde(r?r.d:nieuweRonde(K),[i])});vers()},
+  haaltdag(i){act('',()=>{const r=rondeVan(K);zetRonde(r?r.d:nieuweRonde(K),[i])});vers()},
   leeg(){dicht();act(`${cap(dag(K))} is weer leeg`,()=>leegDag(K))},
   nietgegeten(){act('',()=>delete S.week[K].ok);vers()},
   // Alleen het gerecht wisselt van dag. Gasten en wie er kookt horen bij de avond zelf.
