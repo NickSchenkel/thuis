@@ -1,0 +1,9 @@
+// Een groot plan: aftellen, wat nu, en de rest op volgorde.
+import {S,act,solo,wieKnop,cap,diff,esc,eur,fmt,plus,pr,rel,sec,terug,TICK,today} from '../basis.js';
+let id0='';
+export function teken(){const p=S.plannen.find(x=>x.id==id0)||S.plannen[0],n=diff(today(),p.key),o=p.taken.filter(t=>!t.done).sort((a,b)=>a.off-b.off),k=p.taken.filter(t=>t.done),geen=solo()?[]:o.filter(t=>!t.w.length),r=o.filter(t=>!geen.includes(t)),w=x=>diff(today(),plus(p.key,x.off));
+  const rij=t=>{const d=w(t);return`<div class="row"><button class="t" role="checkbox" aria-checked="${t.done}" data-a="taak:${t.id}">${TICK}<span class="g"><b>${esc(t.n)}</b><span class="s ${!t.done&&d<0?'late':'soft'}">${[cap(d<14&&d>-14?rel(d):fmt(plus(p.key,t.off),{day:'numeric',month:'long'})),t.cost?eur(t.cost):''].filter(Boolean).join(', ')}</span></span></button>${wieKnop('taak',t.id,t.w)}</div>`};
+  return`<header class="top tint" style="--c:${p.c};padding-bottom:22px"><div class="in">${terug('Huis')}<h1>${esc(p.n)}</h1><p class="big num" style="font-size:64px;margin-top:14px">${n} dagen</p><p>tot ${esc(p.kn)}, ${fmt(p.key,{weekday:'long',day:'numeric',month:'long'})}</p><div style="height:16px"></div>${pr(k.length/p.taken.length)}</div></header>
+  <div class="in">${geen.length?sec('Nog niemand voor')+`<div class="rows">${geen.map(rij).join('')}</div>`:''}${sec('Eerst dit')}<div class="rows">${r.slice(0,3).map(rij).join('')}</div>${r.length>3?sec('Later')+`<div class="rows">${r.slice(3).map(rij).join('')}</div>`:''}${k.length?sec('Klaar')+`<div class="rows">${k.map(rij).join('')}</div>`:''}</div>`}
+export const acties={plan(id){id0=id;document.dispatchEvent(new CustomEvent('ga',{detail:'plan'}))},
+  taak(id){const t=S.plannen.flatMap(p=>p.taken).find(x=>x.id==id);act(t.done?'':t.n+' klaar',()=>t.done=!t.done)}};

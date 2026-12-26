@@ -1,0 +1,32 @@
+// Week: zeven stroken tafelkleed. Eén tik op een dag om te wijzigen, één knop om de week te vullen.
+import {$,S,eters,iedereen,act,ava,haler,kiesWie,nietVoor,solo,wissel,ik,bar,cap,dag,days,diff,dish,doet,dt,due,EASY,esc,eten,evs,fmt,ic,kleur,kop,lijst,link,naam,open,paneel,dicht,plate,plus,seg,som,step,eur,today,uit} from '../basis.js';
+export function teken(){
+  const l=days(),gat=l.filter(k=>!eten(k)&&!uit(k)).length,s=som(open(lijst()));
+  return`<header class="top wk in">${bar(`<h1>Week</h1>`,link('gerechten','Gerechten'))}</header><div>${l.map(k=>{const d=eten(k),w=S.week[k]||{},u=uit(k),e=evs(k);
+   return`<button class="band in ${d?'cloth':'leeg'}" style="${kleur(d)}" data-a="dag:${k}"><span class="d">${k==today()?'nu':fmt(k,{weekday:'short'})}<b>${dt(k).getDate()}</b></span><span class="g"><b ${d?'':'class="soft"'}>${d?esc(d.n):u?'Niet thuis':'Nog niets'}</b>${d&&!d.easy?`<span class="who">${solo()?'':ava(w.w)}${d.min} min${eters(w)!=S.people.length?`, ${eters(w)} eters`:''}</span>`:''}${e.map(x=>`<span class="ev"><span class="num">${x.f}</span> ${esc(x.n)}</span>`).join('')}</span>${d?plate(d.art):u?'':`<span class="round">${ic('plus')}</span>`}</button>`}).join('')}</div>
+  <div class="in" style="padding-top:18px"><button class="btn wide ${gat?'':'alt'}" data-a="voorstel">${gat?`Vul ${gat==1?'de lege dag':`de ${gat} lege dagen`}`:'Stel een andere week voor'}</button><p class="soft s" style="text-align:center;margin-top:12px">Nog ongeveer ${eur(s)} aan boodschappen</p></div>`}
+
+export const rang=k=>{const mee=S.week[k]?.mee;const druk=evs(k).length>0,op=new Set(days().filter(x=>x!=k&&eten(x)).map(x=>S.week[x].d));return S.dishes.filter(d=>!op.has(d.id)).sort((a,b)=>nietVoor(a,mee).length-nietVoor(b,mee).length||(druk?a.min-b.min:b.ago-a.ago)).concat(S.dishes.filter(d=>op.has(d.id)))};
+const waarom=(d,k)=>{const x=days().find(y=>y!=k&&eten(y)?.id==d.id);return nietVoor(d,S.week[k]?.mee).length?`Bevat ${nietVoor(d,S.week[k]?.mee)[0].niet}, niet voor ${nietVoor(d,S.week[k]?.mee).map(p=>p.n).join(' en ')}`:x?`Al op ${dag(x)}`:evs(k).length&&d.min<=25?`Snel, ${d.min} min`:d.ago>20?`Lang niet gehad`:`${d.min} min`};
+let K;
+function dagpaneel(k){K=k;const w=S.week[k]||{},d=eten(k),e=evs(k),u=uit(k);
+  paneel(`${kop(cap(fmt(k,{weekday:'long',day:'numeric',month:'long'})))}${e.map(x=>`<p><b class="num">${x.f}</b> ${esc(x.n)}</p>`).join('')}
+  ${u?'<p class="soft" style="margin:14px 0">Voor deze dag komt er niets op de lijst.</p>':`<div class="sug" role="group" aria-label="Kies een gerecht">${[...(d?[d]:[]),...rang(k).concat(Object.values(EASY)).filter(x=>x!=d)].map(x=>`<button class="tint" style="${kleur(x)}" data-a="kies:${x.id}" aria-pressed="${x==d}">${plate(x.art)}<b>${esc(x.n)}</b><span>${x==d?'Gekozen':x.easy?'Geen boodschappen':waarom(x,k)}</span></button>`).join('')}</div>`}
+  <div style="margin-top:20px"><div class="set"><span>Eten</span>${seg('thuis:'+k,u?0:1,[[1,'Thuis'],[0,'Niet thuis']])}</div>
+  ${d?`${d.easy?'':`${solo()?'':`<div class="set"><span>Kookt</span>${kiesWie('kookt',w.w)}</div><button class="set" style="width:100%" data-a="rondevan:${k}"><span>Haalt</span><span class="link" style="display:grid;align-items:center">${haler(k).length?esc(naam(haler(k))):'Nog niemand'}</span></button>`}<div class="set" style="flex-wrap:wrap;padding-block:12px"><span>Eet mee</span><div class="wie">${S.people.map(p=>`<button data-a="mee:${p.id}" aria-pressed="${w.mee.includes(p.id)}">${ava(p.id)}${esc(p.n)}</button>`).join('')}</div></div><div class="set"><span>Gasten</span>${step('gast',w.gast,'Aantal gasten')}</div>`}
+  <div class="set" style="min-height:0;padding-top:16px"><span>Ruil met</span></div><div class="swap">${days().filter(x=>x!=k).map(x=>`<button data-a="ruil:${x}" aria-label="Ruil met ${dag(x)}">${eten(x)?plate(eten(x).art):'<i></i>'}${fmt(x,{weekday:'short'})}</button>`).join('')}</div>${d.easy?'':`<button class="btn wide" data-a="kook:${k}">Bekijk het recept</button>`}`:''}</div>`)}
+// Weekvoorstel: eerst zien, dan pas bewaren.
+let V={};
+const vul=(k,i,skip)=>{const op=new Set([...Object.values(V),...days().filter(x=>!V[x]&&eten(x)).map(x=>S.week[x].d)]);const r=rang(k);return(r.find(d=>!op.has(d.id)&&d.id!=skip)||r.filter(d=>d.id!=skip)[Math.floor(Math.random()*(r.length-1))]).id};
+const voorstel=()=>paneel(`${kop('Zo dan?')}<p class="soft">Tik op het pijltje voor iets anders. Er verandert pas iets als je het goed vindt.</p>${days().filter(k=>V[k]).map(k=>{const d=dish(V[k]);return`<div class="prop tint" style="${kleur(d)}">${plate(d.art)}<span class="g"><span class="s">${cap(dag(k))}</span><b>${esc(d.n)}</b></span><button class="round" data-a="anders:${k}" aria-label="Iets anders voor ${dag(k)}">${ic('wissel')}</button></div>`}).join('')}<div class="vast"><button class="btn wide" data-a="akkoord">Zet in de week</button></div>`);
+const nieuw=(k,d)=>({...iedereen(),w:solo()?[ik()]:[],...S.week[k],d,uit:undefined,ok:undefined});
+export const acties={
+  dag:dagpaneel,
+  kies(id){const k=K;act(`${dish(id).n} op ${dag(k)}`,()=>S.week[k]=nieuw(k,id));dicht()},
+  thuis(k,aan){act('',()=>{S.week[k]={...iedereen(),w:solo()?[ik()]:[],...S.week[k],uit:aan!='1'}});if($('sheet').open)dagpaneel(k)},
+  kookt(i){act('',()=>S.week[K].w=wissel(S.week[K].w,i));dagpaneel(K)},mee(i){act('',()=>{const w=S.week[K],m=wissel(w.mee,i);if(m.length+w.gast)w.mee=m});dagpaneel(K)},gast(n){act('',()=>{const w=S.week[K];w.gast=Math.max(w.mee.length?0:1,Math.min(20,w.gast+ +n))});dagpaneel(K)},
+  ruil(x){act(`Geruild met ${dag(x)}`,()=>{const a=S.week[K],b=S.week[x];S.week[x]={...a,uit:false};if(b?.d)S.week[K]={...b};else delete S.week[K]});dicht()},
+  voorstel(){V={};const leeg=days().filter(k=>!eten(k)&&!uit(k)),l=leeg.length?leeg:days().slice(1).filter(k=>!uit(k));if(leeg.length)l.forEach((k,i)=>V[k]=vul(k,i));else{const r=l.map(k=>S.week[k].d);l.forEach((k,i)=>V[k]=r[(i+1)%r.length])}voorstel()},
+  anders(k){const was=V[k];delete V[k];V[k]=vul(k,0,was);voorstel()},
+  akkoord(){const n=Object.keys(V).length;act(n==1?'De dag is gevuld':`${n} dagen gevuld`,()=>{for(const k in V)S.week[k]=nieuw(k,V[k])});dicht()},
+  gerechten(){paneel(`${kop('Gerechten')}<div class="rows">${S.dishes.map(d=>`<button class="row" data-a="recept:${d.id}">${plate(d.art,'mini')}<span class="g"><b>${esc(d.n)}</b><span class="s soft">${d.min} min, ${d.ago} dagen geleden gegeten</span></span>${ic('right')}</button>`).join('')}</div>`)}};

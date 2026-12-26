@@ -1,0 +1,141 @@
+/* Gedeelde basis van Thuis. Regels staan in BASIS.md. Schermen voegen hier niets toe; wat maar op één scherm bestaat, staat onderaan bij dat scherm. */
+@font-face{font-family:Figtree;src:url(figtree.woff2);font-weight:300 900;font-display:swap}
+@font-face{font-family:Gabarito;src:url(gabarito.woff2);font-weight:400 900;font-display:swap}
+
+/* ---- kleuren ---- */
+:root{color-scheme:light dark;
+  --bg:light-dark(#fff,#15121e);
+  --ink:light-dark(#1b1830,#f5f3fb);
+  --soft:light-dark(#625e75,#aea9c4);
+  --line:light-dark(#e9e7ef,#2f2a40);
+  --field:light-dark(#f3f2f7,#241f33);
+  --p0:light-dark(#2546c8,#9db1ff);--p1:light-dark(#d1361f,#ff917d);--p2:light-dark(#167253,#6fd3a8);--p3:light-dark(#8a3ca8,#dba0f2);--p4:light-dark(#a35a00,#f5b35e);--p5:light-dark(#4c5566,#b8c1d4);--op-p:light-dark(#fff,#17131f);
+  --ok:light-dark(#22804d,#5bcb8e);
+  --late:light-dark(#b8430c,#ff9b60);
+  --sun:light-dark(#ffd45c,#4a3c12);
+  --sky:light-dark(#bcd8ff,#1d2747);
+  --gut:20px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg);-webkit-text-size-adjust:100%}html:has(dialog[open]){overflow:hidden}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font:17px/1.4 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+/* De strook achter de statusbalk krijgt de kleur van wat eronder staat. */
+body::before{content:"";position:fixed;z-index:4;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--edge,transparent)}
+main{max-width:600px;margin:auto}
+h1,h2,h3,.big{font-family:Gabarito,Figtree,system-ui,sans-serif;font-weight:700;line-height:1.06;letter-spacing:-.015em;margin:0;text-wrap:balance}
+h1{font-size:36px}h2{font-size:22px}h3{font-size:19px}p{margin:0}.big{font-size:52px}
+button,input{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer;text-align:inherit;touch-action:manipulation}
+svg{display:block}.ic{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}h1:focus,h2:focus{outline:0}
+.soft{color:var(--soft)}.s{font-size:15px}.num{font-variant-numeric:tabular-nums}.late{color:var(--late);font-weight:600}
+.in{padding-inline:max(var(--gut),env(safe-area-inset-left,0px)) max(var(--gut),env(safe-area-inset-right,0px))}
+[hidden]{display:none!important}
+
+/* ---- kop: elk hoofdscherm begint met een kleurvlak tot aan de schermrand ---- */
+.top{padding-top:calc(12px + env(safe-area-inset-top,0px));position:relative}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.bar .back{display:flex;align-items:center;gap:4px;min-height:44px;font-weight:650;margin-left:-6px}
+.sec{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:30px 0 4px;min-height:44px}
+
+/* ---- tafelkleed: de kleur hoort bij het gerecht ---- */
+.cloth{--check:light-dark(#ffffff70,#ffffff0d);background:repeating-linear-gradient(90deg,var(--check) 0 26px,transparent 26px 52px),repeating-linear-gradient(0deg,var(--check) 0 26px,transparent 26px 52px),light-dark(var(--c),color-mix(in oklab,var(--c) 34%,#15121e))}
+.tint{background:light-dark(var(--c),color-mix(in oklab,var(--c) 30%,#15121e))}
+
+/* ---- knoppen ---- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:0 22px;border-radius:17px;background:var(--ink);color:var(--bg);font-weight:650;text-align:center;transition:transform .12s}
+.btn.alt{background:var(--field);color:var(--ink)}.btn.wide{width:100%}.btn:active{transform:scale(.97)}
+.acts{display:flex;gap:10px;margin-top:18px}.acts .btn{flex:1;padding:0 12px}
+.link{min-height:44px;font-weight:650;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}
+.round{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none}.round.f{background:var(--field)}
+
+/* ---- personen ---- */
+.ava{flex:none;width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;font-size:13px;font-weight:750;letter-spacing:-.03em;background:var(--p0);color:var(--op-p)}
+.ava.p1{background:var(--p1)}.ava.p2{background:var(--p2)}.ava.p3{background:var(--p3)}.ava.p4{background:var(--p4)}.ava.p5{background:var(--p5)}.ava.geen{background:none;color:var(--late);border:2px dashed currentColor}
+.wie{display:flex;flex-wrap:wrap;gap:8px}.wie button{display:flex;align-items:center;gap:9px;min-height:50px;padding:0 16px 0 10px;border-radius:25px;background:var(--field);font-weight:620}.wie [aria-pressed=true]{background:var(--ink);color:var(--bg)}.duo{display:inline-flex;flex:none}.duo .ava+.ava{margin-left:-7px}
+.bar .duo{padding:8px 0 8px 8px}
+
+/* ---- rij: de enige lijstvorm ---- */
+.rows>*{border-top:1px solid var(--line)}.rows>:first-child{border-top:0}
+.row{display:flex;align-items:center;gap:14px;width:100%;min-height:62px;padding:9px 0}
+.row>.g{flex:1;overflow-wrap:anywhere}.row b{display:block;font-weight:600;line-height:1.25}.row .s{display:block;line-height:1.3;margin-top:2px}
+.row .t{flex:1;display:flex;align-items:center;gap:14px;min-height:46px}.row .t .g{flex:1}
+.time{flex:none;width:50px;font-weight:700}
+.tick{flex:none;width:30px;height:30px;border-radius:50%;border:2px solid light-dark(#a39fb5,#736b8d);display:grid;place-items:center}
+.tick .ic{width:18px;height:18px;stroke-width:3.2;opacity:0;color:var(--bg)}
+[aria-checked=true] .tick{background:var(--ok);border-color:var(--ok)}[aria-checked=true] .tick .ic{opacity:1}
+[aria-checked=true]:not(.ja) b{color:var(--soft);text-decoration:line-through;font-weight:500}
+.pop .tick{background:var(--ok);border-color:var(--ok);animation:pop .3s}.pop .tick .ic{opacity:1}@keyframes pop{45%{transform:scale(1.3)}}
+
+/* ---- schakelaar, teller, voortgang ---- */
+.seg{display:flex;gap:4px;padding:4px;border-radius:17px;background:var(--field)}.seg button{flex:1;min-height:46px;padding:0 10px;border-radius:13px;white-space:nowrap;font-weight:620;text-align:center;display:flex;align-items:center;justify-content:center;gap:8px}
+.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.step{display:flex;align-items:center;gap:4px}.step b{min-width:34px;text-align:center;font-size:19px}
+.pr{display:block;height:12px;border-radius:6px;overflow:hidden;background:light-dark(#1b18301c,#ffffff20)}.pr i{display:block;height:100%;border-radius:6px;background:var(--ink);transition:width .4s}
+
+/* ---- onderbalk ---- */
+nav{position:fixed;z-index:5;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav>div{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);max-width:600px;margin:auto;padding:0 8px}
+nav button{display:grid;justify-items:center;align-content:center;gap:3px;min-height:66px;font-size:13px;font-weight:620;color:var(--soft);position:relative}
+nav [aria-current]{color:var(--ink)}nav [aria-current] .ic{fill:var(--sun)}
+#plus{position:fixed;z-index:5;right:max(16px,calc(50% - 284px));bottom:calc(82px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:20px;background:var(--ink);color:var(--bg);display:grid;place-items:center;box-shadow:0 0 0 4px var(--bg)}#plus .ic{width:28px;height:28px}
+nav small{position:absolute;top:5px;left:calc(50% + 7px);min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:13px;line-height:20px;text-align:center}
+
+/* ---- paneel ---- */
+dialog{border:0;padding:0;width:100%;max-width:600px;max-height:92dvh;margin:auto auto 0;border-radius:28px 28px 0 0;background:var(--bg);color:var(--ink);overflow:auto;overscroll-behavior:contain}
+dialog[open]{animation:up .3s cubic-bezier(.2,.9,.3,1)}@keyframes up{from{transform:translateY(50%)}}dialog::backdrop{background:#1b183080}
+form .fld:focus-visible{outline-offset:-3px}dialog .body{padding:0 var(--gut) calc(24px + env(safe-area-inset-bottom,0px))}
+.sh{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 0 8px}.sh .round{margin-right:-6px}
+dialog.full{max-height:none;height:100dvh;border-radius:0}
+.fld{margin-top:4px;width:100%;min-height:58px;padding:0 18px;border:0;border-radius:17px;background:var(--field);font-size:18px}::placeholder{color:var(--soft);opacity:1}
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;border-top:1px solid var(--line)}.set .seg{flex:none}
+#toast{position:fixed;z-index:6;left:max(16px,calc(50% - 284px));bottom:calc(84px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:4px;width:max-content;max-width:calc(100% - 106px);min-height:54px;padding:4px 20px;border-radius:18px;background:var(--ink);color:var(--bg);font-weight:600}
+#toast button{min-height:44px;padding:0 0 0 16px;font-weight:750;text-decoration:underline;text-underline-offset:4px}
+
+/* ==== vandaag ==== */
+.table{overflow:hidden;padding-bottom:20px}.table .plate{width:min(56vw,250px);margin:0 auto;display:block;position:relative}.table .plate svg{width:100%;filter:none}
+.table .cut{position:absolute;top:50%;height:min(41vw,184px);transform:translateY(-50%);width:auto;fill:none;stroke:light-dark(#1b1830,#f5f3fb);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}.table .cut.l{right:calc(100% + 5px)}.table .cut.r{left:calc(100% + 5px)}
+.meal{padding-top:22px}.meal p{margin-top:6px}
+.next{display:flex;align-items:center;gap:14px;width:100%;margin-top:30px;border-radius:22px;padding:14px 18px;overflow:hidden;min-height:92px}.next .g{flex:1}.next svg{width:104px;margin:-14px -34px -14px 0;flex:none}.next b{display:block;font:700 20px/1.15 Gabarito,sans-serif}
+
+.wat{margin-top:18px;border-block:1px solid var(--line)}.wat .row{min-height:58px}.wat .row>span:first-child{flex:none;width:68px;color:var(--soft)}.wat .row>.g{font-weight:620}
+.regel{border-radius:22px;background:var(--field);padding:16px 18px 18px;margin-top:10px}.regel p{font-weight:620;font-size:18px;line-height:1.28;margin-bottom:12px}.regel .wie button,.regel .kies button{background:var(--bg)}.regel .kies{display:flex;gap:8px;flex-wrap:wrap}.regel .kies button{display:flex;align-items:center;gap:8px;min-height:50px;padding:0 16px;border-radius:25px;font-weight:620;line-height:1.15}.regel .kies svg.pl{width:36px;margin-left:-8px}
+
+/* ==== week ==== */
+.wk{padding-bottom:14px}.wk+div{overflow:hidden}
+.band{display:flex;align-items:center;gap:16px;width:100%;min-height:96px;position:relative;overflow:hidden;padding-block:12px;padding-right:128px!important}
+.band .d{flex:none;width:36px;text-align:center;font-weight:620;font-size:15px;line-height:1.1}.band .d b{display:block;font:700 27px/1 Gabarito,sans-serif}
+.band .g{flex:1}.band .g>b{font:700 20px/1.12 Gabarito,sans-serif;display:block}.band .who{display:flex;align-items:center;gap:7px;font-size:15px;margin-top:4px}
+.band .ev{display:block;font-size:15px;font-weight:620;margin-top:3px}
+.band>svg{position:absolute;right:-26px;top:50%;width:146px;transform:translateY(-50%)}
+.band.leeg{background:var(--field)}.band.leeg .round{position:absolute;right:22px;border:2px dashed var(--soft)}
+.band+.band{border-top:3px solid var(--bg)}
+.sug{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:10px calc(var(--gut)*-1) 0;padding:0 var(--gut);scroll-padding:var(--gut);scrollbar-width:none}
+.sug button{flex:none;width:156px;scroll-snap-align:start;border-radius:22px;padding:14px;overflow:hidden}.sug svg{width:112px;margin:0 auto 10px}.sug b{display:block;line-height:1.15;font:700 18px/1.12 Gabarito,sans-serif}.sug span{display:block;font-size:14px;margin-top:4px}
+.sug [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--ink)}
+.swap{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:4px 0 14px}.swap button{display:grid;justify-items:center;gap:4px;font-size:14px;font-weight:620;min-height:68px;align-content:center}.swap svg,.swap i{width:44px;height:44px;border-radius:50%;background:var(--field)}
+.mini{flex:none;width:56px;height:56px}
+.vast{position:sticky;bottom:0;background:var(--bg);padding:12px 0 calc(16px + env(safe-area-inset-bottom,0px));margin-bottom:calc(-24px - env(safe-area-inset-bottom,0px))}
+.prop{display:flex;align-items:center;gap:12px;min-height:72px;border-radius:20px;padding:4px 6px 4px 14px;margin-top:6px}.prop .g{flex:1}.prop b{display:block;font-weight:650;line-height:1.2}.prop svg.pl{width:60px;margin:-2px 0;flex:none}
+
+/* ==== boodschappen ==== */
+.shop{background:var(--sun);padding-bottom:20px}.shop .pr{margin-top:14px}.shop .sp{display:flex;justify-content:space-between;gap:12px;margin-top:9px;font-size:15px;font-weight:600}
+.gro .t{padding:6px 0}.gro b{font-size:18px}.qty{flex:none;min-width:58px;min-height:46px;padding:0 10px;margin-right:-10px;text-align:right;color:var(--soft);font-variant-numeric:tabular-nums}
+.klaar{padding-right:70px;position:sticky;bottom:calc(78px + env(safe-area-inset-bottom,0px));margin-top:20px}
+
+.ronden{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:16px calc(var(--gut)*-1) 0;padding:0 var(--gut)}.ronden button{flex:none;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 16px;border-radius:23px;background:light-dark(#fff9,#ffffff1a);font-weight:620}.ronden button:has(.duo),.ronden button:has(.ava){padding-left:8px}.ronden [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.dgn{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.dgn button{min-height:58px;border-radius:15px;text-align:center;font-size:14px;background:var(--field)}.dgn b{display:block;font-size:18px}.dgn [aria-pressed=true]{background:var(--ink);color:var(--bg)}.dgn :disabled{opacity:.35}
+
+/* ==== huis ==== */
+.sky{background:var(--sky);overflow:hidden}.sky h1{margin-top:4px}.sky .huis{width:100%;margin-top:-30px;max-height:260px}
+.kaart{display:block;width:100%;border-radius:24px;padding:18px;margin-top:10px}.kaart .top2{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.kaart .top2 b{font:700 17px Gabarito,sans-serif;flex:none}.kaart h3{font-size:23px}.kaart .stap1{display:flex;align-items:center;gap:12px;margin-top:14px}.kaart .stap1 .g{flex:1;line-height:1.25}.kaart .stap1 b{display:block;font-weight:620}.kaart .vlag{display:block;margin-top:12px;padding-top:12px;border-top:1px solid light-dark(#1b18302e,#ffffff2b);font-size:15px;font-weight:620}
+.pot{display:flex;gap:3px;height:58px;border-radius:17px;overflow:hidden;margin-top:18px}.pot i{display:block}.key{display:flex;align-items:center;gap:12px;min-height:44px}.key i{width:16px;height:16px;border-radius:5px;flex:none}.key b{margin-left:auto;font-weight:650}
+input[type=range]{width:100%;height:44px;margin:4px 0 0;accent-color:var(--ink)}
+
+/* ==== koken ==== */
+.kook{display:flex;flex-direction:column;height:100%;padding:calc(10px + env(safe-area-inset-top,0px)) 0 calc(16px + env(safe-area-inset-bottom,0px))}
+.dots{display:flex;gap:5px;margin-top:8px}.dots i{flex:1;height:6px;border-radius:3px;background:light-dark(#1b183026,#ffffff2b)}.dots i.on{background:var(--ink)}
+.kook .stap{flex:1;overflow:auto;display:flex;flex-direction:column;justify-content:center;padding-block:20px}.kook .stap p{font:600 clamp(26px,7.4vw,34px)/1.24 Gabarito,sans-serif;letter-spacing:-.01em}
+.ings{display:grid;grid-template-columns:auto minmax(0,1fr);gap:11px 18px;font-size:19px;margin-top:20px}.ings b{font-weight:700}
+.wekker{align-self:flex-start;margin-top:26px;background:var(--bg);color:var(--ink)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
