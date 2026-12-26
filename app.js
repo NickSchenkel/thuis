@@ -1,5 +1,5 @@
 // Opstarten, onderbalk, acties en schermranden. Een scherm levert {teken, acties}; zie BASIS.md.
-import {$,S,PROEF,act,agendaHaal,aan,begin,herstel,laad,onRender,proefAgenda,render,sync,today,toast,wissel} from './gegevens.js';
+import {$,S,PROEF,act,agendaHaal,aan,begin,herstel,laad,onRender,proefAgenda,render,sync,today,toast,wissel,zetIk} from './gegevens.js';
 import {dicht,ic,kiesWie,kop,paneel,verwijder} from './basis.js';
 import {getCat,matchAll,verdeel,CAT} from './winkel.js';
 import * as vandaag from './schermen/vandaag.js';
@@ -51,7 +51,7 @@ if(window.visualViewport){const kb=()=>{const v=visualViewport,h=Math.max(0,inne
 // ---- starten ----
 const producten=()=>getCat().then(()=>CAT&&matchAll());
 const h=location.hash.slice(1);if(SCHERM[h]&&h!='plan')nu=h;
-if(PROEF){const p=await import('./proef.js');if(!laad())begin(p.proef());proefAgenda(p.agenda());A.start()}
+if(PROEF){const p=await import('./proef.js');if(!laad()){begin(p.proef());zetIk('a')}proefAgenda(p.agenda());A.start()}
 else if(laad())A.start();else instellingen.welkom();
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!S)return;if(shown!=today()){shown=today();render()}sync();agendaHaal()});
 addEventListener('online',()=>sync());

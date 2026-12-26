@@ -1,7 +1,6 @@
-# De basis van het nieuwe Thuis
+# Zo zit Thuis in elkaar
 
-Branch `nieuw-ontwerp`. `main` is de live app: daar gaat niets heen zonder dat Nick dat zegt.
-`ontwerp/` is het klikbare voorbeeld waar elk scherm op moet lijken. De vorige app (`app.js` op `main`) is het voorbeeld voor wat er allemaal moet blijven werken. Voor de pull request gaat `ontwerp/` weg.
+`main` is de live app: daar gaat niets heen zonder toezegging van de eigenaar.
 
 ## Waar het om draait
 
@@ -12,16 +11,18 @@ Branch `nieuw-ontwerp`. `main` is de live app: daar gaat niets heen zonder dat N
 
 ## Bestanden
 
-| Bestand | Inhoud | Wie past het aan |
-|---|---|---|
-| `basis.css` | kleuren, letters, alle bouwstenen; onderaan een blok per scherm | alleen je eigen blok |
-| `basis.js` | rij, vinkje, schakelaar, personen, paneel, formulier | niemand zonder overleg |
-| `gegevens.js` | opslag, delen, agenda, personen, eten, rondes, plannen | niemand zonder overleg |
-| `winkel.js` | producten, ingrediënten lezen, de lijst | niemand zonder overleg |
-| `app.js` | onderbalk, acties, schermranden, starten | niemand zonder overleg |
-| `schermen/*.js` | één scherm of onderdeel | het onderdeel dat het bouwt |
+| Bestand | Inhoud |
+|---|---|
+| `basis.css` | kleuren, letters, alle bouwstenen; onderaan een blok per scherm |
+| `basis.js` | rij, vinkje, schakelaar, personen, paneel, formulier |
+| `gegevens.js` | opslag, delen, agenda, personen, eten, rondes, plannen |
+| `winkel.js` | producten, ingrediënten lezen, de lijst per ronde, in de kar |
+| `begin.js` | gerechten, klussen en taken voor een nieuw huishouden |
+| `app.js` | onderbalk, acties, schermranden, starten |
+| `schermen/*.js` | één scherm of onderdeel |
+| `proef.js` | verzonnen gegevens voor `proef.html` |
 
-Mis je iets in een gedeeld bestand, voeg het dan toe als losse nieuwe functie, verander niets bestaands, en noem het in je pull request. Zo blijven de onderdelen samen te voegen.
+Verander je bestanden, verhoog dan het nummer in `sw.js` en `?v=` in `index.html` en `proef.html`. Een nieuw bestand moet ook in de lijst van `sw.js`.
 
 ## Een scherm
 
@@ -39,7 +40,6 @@ Acties die andere schermen mogen gebruiken, via `data-a` of `doe('naam', waarde)
 | `kook:datum`, `recept:id` | kookstand | koken.js |
 | `klusopen:id`, `taakopen:plan:id` | klus of taak aanpassen | huis.js, plan.js |
 | `nieuweklus`, `nieuwplan` | klus of plan maken | huis.js, plan.js |
-| `spaarplan:plan` | sparen voor een plan | geld.js |
 | `ronde:datum` | een boodschappenronde | boodschappen.js |
 | `vanavond` | de lijst voor vandaag | boodschappen.js |
 | `nieuw` | toevoegen | toevoegen.js |
@@ -75,24 +75,5 @@ De opslag is dezelfde als die van de vorige versie, met drie velden erbij. Besta
 ## Uitproberen en testen
 
 - `proef.html` opent de app met verzonnen gegevens en eigen opslag. Start een server in de map, bijvoorbeeld `python3 -m http.server`.
-- `node test/basis.cjs <map met main>` controleert dat gegevens van de vorige versie gelijk blijven en dat oud en nieuw samen kunnen delen. Moet groen zijn voor elke pull request.
+- `node test/basis.cjs <map met de vorige versie>` controleert dat bestaande gegevens gelijk blijven en dat oud en nieuw samen kunnen delen. `boodschappen`, `eten`, `geld` en `huis` in `test/` testen elk hun eigen deel. Ze gebruiken Playwright.
 - Zet nooit echte namen, bedragen, koppelcodes of agendalinks in deze repo. Hij is openbaar.
-
-## Onderdelen
-
-Elk onderdeel vertrekt van `nieuw-ontwerp` en maakt een pull request naar `nieuw-ontwerp`.
-
-**1. Vandaag** (`onderdeel/vandaag`): `schermen/vandaag.js`.
-Gerecht met nodig, haalt en kookt. Nog te regelen, hooguit drie vragen: wie kookt, wie haalt, een lege dag, een plantaak zonder iemand. Is er voor vandaag eten zonder ronde, vraag dan wie haalt en maak de ronde. Agenda, jouw klussen en taken, morgen. Verandert met `moment()`: na het eten Gegeten of Toch niet gekookt.
-
-**2. Eten** (`onderdeel/eten`): `schermen/week.js`, `schermen/koken.js`.
-Weekstroken, dagpaneel (gerecht, thuis of niet, kookt, haalt, wie eet mee, gasten, ruilen, volg weer de agenda), weekvoorstel, kookstand met wekker. Uit de vorige versie: gerechten maken en aanpassen met geplakte ingrediënten, stappen, link, bord en nieuw `bevat`, restjes en afhalen, minder snel herhalen, snelle gerechten op drukke dagen, wie avonddienst heeft kookt niet.
-
-**3. Boodschappen** (`onderdeel/boodschappen`): `schermen/boodschappen.js`, `schermen/toevoegen.js`.
-Lijst per pad, rondes (wie, wanneer, extra ronde, klaar zet `af`), toevoegen met raden wat het is. Uit de vorige versie: ander product kiezen uit Albert Heijn, aantal, altijd in huis en is op, vaak gekocht, plantaken met spullen, klaar met boodschappen (zie `bought` in de oude `app.js`), Zet op Mijn lijst, prijsdatum, terugkomen waar je was in de winkel.
-
-**4. Huis en plannen** (`onderdeel/huis`): `schermen/huis.js`, `schermen/plan.js`.
-Huis met verlichte ramen, overzicht over alle plannen, klussen. Uit de vorige versie: klus maken en aanpassen met ritme, om en om (`alt`), een dag uitstellen, losse klusjes, plan maken (verhuizing of leeg), fases, datum verschuiven, taken met kosten en spullen, maandkalender met afspraken en taken.
-
-**5. Geld en huishouden** (`onderdeel/geld`): `schermen/geld.js`, `schermen/instellingen.js`.
-Inleg, vaste lasten, speling, boodschappen naast weekbudget, sparen met rekentool twee kanten op, sparen voor een plan, gestort en bijgeschreven. Instellingen: personen met portie en eetwens, onderdelen uit, van wie is deze telefoon, samen delen, koppelcode, agendalink, back-up, loskoppelen, eerste start. De bedragen per persoon blijven in `joint.a` en `joint.b`; voor meer personen komt er een sleutel per persoon bij.

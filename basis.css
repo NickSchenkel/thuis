@@ -52,7 +52,7 @@ svg{display:block}.ic{width:24px;height:24px;flex:none;fill:none;stroke:currentC
 
 /* ---- personen ---- */
 .ava{flex:none;width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;font-size:13px;font-weight:750;letter-spacing:-.03em;background:var(--p0);color:var(--op-p)}
-.ava.p1{background:var(--p1)}.ava.p2{background:var(--p2)}.ava.p3{background:var(--p3)}.ava.p4{background:var(--p4)}.ava.p5{background:var(--p5)}.ava.geen{background:none;color:var(--late);border:2px dashed currentColor}
+.ava.p1{background:var(--p1)}.ava.p2{background:var(--p2)}.ava.p3{background:var(--p3)}.ava.p4{background:var(--p4)}.ava.p5{background:var(--p5)}.ava.rest{background:var(--ink);color:var(--bg)}.ava.geen{background:none;color:var(--late);border:2px dashed currentColor}
 .wie{display:flex;flex-wrap:wrap;gap:8px}.wie button{display:flex;align-items:center;gap:9px;min-height:50px;padding:0 16px 0 10px;border-radius:25px;background:var(--field);font-weight:620}.wie [aria-pressed=true]{background:var(--ink);color:var(--bg)}.duo{display:inline-flex;flex:none}.duo .ava+.ava{margin-left:-7px}
 .bar .duo{padding:8px 0 8px 8px}
 
