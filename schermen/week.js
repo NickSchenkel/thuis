@@ -1,20 +1,20 @@
 // Week: zeven stroken tafelkleed. Eén tik op een dag om te wijzigen, één knop om de week te vullen.
-import {$,S,EASY,EV,act,aan,busy,cap,dag,dagTaken,days,diff,dish,doeners,dt,esc,eten,eters,eur,evs,fmt,gasten,haler,iedereen,ik,laatst,leegDag,meeEters,mensen,naam,nietThuis,nietVoor,plus,porties,rondeVan,samen,solo,today,toast,whole,wie,wissel,zetDag,zetRonde} from '../gegevens.js';
+import {$,S,EASY,EV,act,aan,busy,cap,dag,dagTaken,days,dienst,diff,dish,doeners,dt,esc,eten,eters,eur,evs,fmt,gasten,haler,iedereen,ik,laatst,leegDag,meeEters,mensen,naam,nietThuis,nietVoor,plus,porties,rondeVan,samen,solo,today,toast,whole,wie,wissel,zetDag,zetRonde} from '../gegevens.js';
 import {ava,bar,dicht,doe,ic,kiesWie,kleur,kop,link,paneel,plate,seg,step} from '../basis.js';
-import {kosten,lijst,teHalen} from '../winkel.js';
+import {kosten,verdeel} from '../winkel.js';
 import {bevatVan,gegeten} from './koken.js';
 
 // ---- wat speelt er op een dag ----
 const plannen=k=>aan('huis')?[...whole(S).filter(p=>p.id!='los'&&p.key==k).map(p=>p.kn||p.n),...dagTaken(k).map(([,t])=>t.n)]:[];
 const regels=k=>[...evs(k).map(e=>`${e.f?`<span class="num">${e.f}</span> `:''}${esc(e.n)}`),...plannen(k).map(esc)];
-const dienst=e=>/dienst|werk/i.test(e.n)&&e.f<'19:00'&&e.e>'18:00';
-const werkers=k=>{const l=EV.filter(e=>e.d==k&&dienst(e));return mensen().filter(p=>l.some(e=>e.n.includes(p.n))).map(p=>p.id)};
+const avonddienst=e=>dienst(e)&&e.f<'19:00'&&e.e>'18:00';
+const werkers=k=>{const l=EV.filter(e=>e.d==k&&avonddienst(e));return mensen().filter(p=>l.some(e=>e.n.includes(p.n))).map(p=>p.id)};
 // Een drukke avond: iets rond etenstijd, of twee plantaken op één dag. Eters over de vloer tellen niet.
-const druk=k=>evs(k).some(e=>!e.all&&(dienst(e)||e.f<'21:00'&&e.e>'17:00'&&!/kom(en|t) eten|eters/i.test(e.n)))||plannen(k).length>1;
+const druk=k=>evs(k).some(e=>!e.all&&(avonddienst(e)||e.f<'21:00'&&e.e>'17:00'&&!/kom(en|t) eten|eters/i.test(e.n)))||plannen(k).length>1;
 const kanKoken=k=>{const w=werkers(k),l=doeners().map(p=>p.id),vrij=l.filter(i=>!w.includes(i));return vrij.length?vrij:l};
 
 // ---- wat past er op een dag ----
-const nietDoor=(d,mee)=>d.easy?[]:nietVoor({bevat:bevatVan(d)},mee);
+export const nietDoor=(d,mee)=>d.easy?[]:nietVoor({bevat:bevatVan(d)},mee);
 const elders=(id,k)=>days().find(x=>x!=k&&eten(x)?.id==id);
 // Laagste eerst: wat iedereen eet, wat deze week nog niet op tafel komt, wat lang geleden is, en op drukke avonden wat snel klaar is.
 const punten=(d,k)=>{const l=laatst(d.id),ago=l?Math.min(60,diff(l,today())):60;return nietDoor(d,meeEters(S.week[k])).length*1000+(elders(d.id,k)?400:0)+Math.max(0,14-ago)*6-ago/10+(druk(k)?d.min*2:0)};
@@ -23,7 +23,7 @@ const eetNiet=l=>`${esc(naam(l.map(p=>p.id)))} ${l.length>1?'eten':'eet'} dit ni
 const waarom=(d,k)=>{const n=nietDoor(d,meeEters(S.week[k])),x=elders(d.id,k);return d.easy?'Geen boodschappen':n.length?eetNiet(n):x?`Al op ${dag(x)}`:druk(k)&&d.min<=25?`Snel, ${d.min} min`:`${d.min} min${gegeten(d)?', '+gegeten(d):''}`};
 
 export function teken(){
-  const l=days(),gat=l.filter(k=>!eten(k)&&!nietThuis(k)).length,s=kosten(teHalen(lijst()));
+  const l=days(),gat=l.filter(k=>!eten(k)&&!nietThuis(k)).length,s=kosten(verdeel().open);
   return`<header class="top wk in">${bar('<h1>Week</h1>',link('gerechten','Gerechten'))}</header><div>${l.map(k=>{const d=eten(k),w=S.week[k]||{},u=nietThuis(k),e=regels(k);
    return`<button class="band in ${d?'cloth':'leeg'}" style="${kleur(d)}" data-a="dag:${k}"><span class="d">${k==today()?'nu':fmt(k,{weekday:'short'})}<b>${dt(k).getDate()}</b></span><span class="g"><b ${d?'':'class="soft"'}>${d?esc(d.n):u?'Niet thuis':'Nog niets'}</b>${d&&(w.ok||!d.easy)?`<span class="who">${w.ok?'Gegeten':`${solo()?'':ava(w.w)}<span>${d.min} min${eters(w)!=mensen().length?`, ${eters(w)} ${eters(w)==1?'eter':'eters'}`:''}</span>`}</span>`:''}${e.slice(0,2).map(x=>`<span class="ev">${x}</span>`).join('')}${e.length>2?`<span class="ev">en nog ${e.length-2}</span>`:''}</span>${d?plate(d.art):u?'':`<span class="round">${ic('plus')}</span>`}</button>`}).join('')}</div>
   <div class="in" style="padding-top:18px">${gat||anderen().length?`<button class="btn wide ${gat?'':'alt'}" data-a="voorstel">${gat?`Vul ${gat==1?'de lege dag':`de ${gat} lege dagen`}`:'Stel een andere week voor'}</button>`:''}${s?`<p class="soft s" style="text-align:center;margin-top:12px">Nog ongeveer ${eur(Math.round(s))} aan boodschappen</p>`:''}</div>`}

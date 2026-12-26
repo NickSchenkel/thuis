@@ -1,7 +1,9 @@
 // Vandaag beantwoordt: wat eten we, wat is er nodig, wie haalt, wie kookt. Daarna: wat ligt nog open, met één tik te regelen.
-import {EASY,ME,PROEF,S,aan,act,busy,cap,conf,dag,dagTaken,days,diff,dish,doeners,due,esc,eten,eters,evs,fmt,haler,ik,laatst,LOS,meeEters,moment,naam,nietThuis,nietVoor,plus,rel,render,rondes,rondeVan,samen,short,solo,stand,today,wanneer,werkt,whole,wie,zetDag,zetIk,zetRonde} from '../gegevens.js';
+import {EASY,ME,PROEF,S,aan,act,busy,cap,conf,dag,dagTaken,days,diff,dish,doeners,due,esc,eten,eters,evs,fmt,haler,ik,LOS,meeEters,moment,naam,nietThuis,nietLijst,plus,rel,render,rondes,rondeVan,samen,short,solo,stand,today,wanneer,werkt,whole,wie,zetDag,zetIk,zetRonde} from '../gegevens.js';
 import {ava,bar,dicht,ic,kiesWie,kleur,klusRij,kop,link,paneel,plate,regel,sec} from '../basis.js';
 import {lijst,verdeel} from '../winkel.js';
+import {bevatVan} from './koken.js';
+import {nietDoor,rang} from './week.js';
 const vork='<svg class="cut l" viewBox="0 0 34 170" aria-hidden="true"><path d="M5 6v36q0 14 12 14v108M29 6v36q0 14-12 14M17 6v42"/></svg>',mes='<svg class="cut r" viewBox="0 0 34 170" aria-hidden="true"><path d="M12 164V6q17 18 17 62t-17 34"/></svg>';
 const nogniet='<span class="late">Nog niemand</span>', stuks=n=>`${n} ${n==1?'product':'producten'}`;
 // Zolang niemand heeft gezegd van wie deze telefoon is, staat er een naam in plaats van jij.
@@ -10,9 +12,7 @@ const mijn=x=>solo()||!ME||wie(x.w).includes(ik());
 const uur=()=>new Date().getHours();
 
 // ---- ideeën voor een lege dag: wat iedereen eet, nog niet in de week staat en lang niet is gegeten; snel als het druk is ----
-function ideeen(k){
-  const op=new Set(days().filter(eten).map(x=>S.week[x].d)),druk=evs(k).some(e=>!e.all&&e.e>'17:00')||dagTaken(k).length>1;
-  return S.dishes.filter(d=>!op.has(d.id)&&!nietVoor(d).length).map(d=>[d,laatst(d.id)]).sort((a,b)=>(druk?a[0].min-b[0].min:0)||(a[1]<b[1]?-1:a[1]>b[1]?1:0)).map(x=>x[0])}
+function ideeen(k){const op=new Set(days().filter(eten).map(x=>S.week[x].d));return rang(k).filter(d=>!op.has(d.id)&&!nietDoor(d,meeEters(S.week[k])).length)}
 const kies=(k,l)=>`<div class="kies">${l.map(d=>`<button data-a="zeteten:${k}:${d.id}">${plate(d.art)}<span>${esc(d.n)}</span></button>`).join('')}<button data-a="dag:${k}">${l.length?'Iets anders':'Kies een gerecht'}</button></div>`;
 
 // ---- open vragen: het dringendste eerst ----
@@ -51,8 +51,8 @@ export function teken(){
   else if(!d&&avond){h='Er stond vandaag niets op het menu';a=`<button class="btn alt" data-a="dag:${t}">Toch iets kiezen</button>`}
   else if(!d)h='Wat eten we vandaag?';
   else{
-    const n=nietVoor(d,meeEters(w));h=esc(d.n);
-    p=d.easy?'Vanavond wordt er niet gekookt.':`${d.min} minuten, voor ${eters(w)}`+(n.length?`. Bevat ${esc(n[0].niet)}, niet voor ${esc(naam(n.filter(x=>x.niet==n[0].niet).map(x=>x.id)))}.`:'');
+    const n=nietDoor(d,meeEters(w)),wat=bevatVan(d).filter(x=>n.some(q=>nietLijst(q).includes(x)));h=esc(d.n);
+    p=d.easy?'Vanavond wordt er niet gekookt.':`${d.min} minuten, voor ${eters(w)}`+(n.length?`. Bevat ${wat.join(' en ')}, niet voor ${esc(naam(n.map(x=>x.id)))}.`:'');
     const gegeten=c=>`<button class="btn ${c}" data-a="gegeten">Gegeten</button>`,anders=`<button class="btn alt" data-a="dag:${t}">Iets anders</button>`;
     if(d.easy)a=avond?gegeten('')+anders:anders;
     else if(avond)a=gegeten('')+`<button class="btn alt" data-a="nietgekookt">Toch niet gekookt</button>`;

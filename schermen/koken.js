@@ -1,16 +1,14 @@
 // Koken en gerechten. Koken gaat één stap per scherm, groot genoeg om van een afstand te lezen.
-import {$,S,act,cap,diff,dish,esc,eten,eters,iedereen,laatst,leegDag,nl,num,porties,rel,today,toast,uid} from '../gegevens.js';
+import {$,S,act,cap,diff,dish,esc,eten,eters,iedereen,laatst,leegDag,nl,num,porties,rel,today,toast,uid,WENSEN} from '../gegevens.js';
 import {dicht,doe,formulier,ic,kleur,kop,link,paneel,plate} from '../basis.js';
 import {CAT,getCat,ingText,matchAll,toIng} from '../winkel.js';
 import {STEPS,stepsOf} from '../begin.js';
 
 // ---- wat zit erin ----
-// Deze zes woorden zijn dezelfde als de eetwensen van personen. Wordt bij het samenvoegen WENSEN uit gegevens.js.
-const BEVAT=['vlees','vis','zuivel','ei','gluten','noten'];
 const ZIT={vlees:/\bkip(?!pen?ei)|gehakt|\bspek|\bham\b|worst|biefstuk|\brund|varken|kalkoen|shoarma|salami|chorizo|bacon|\blams/i,vis:/\bvis|vis\b|zalm|tonijn|garna|kabeljauw|mossel|ansjovis|makreel|haring/i,
   ei:/\bei(er|tje|wit|\b)|scharrelei|mayonaise/i,noten:/\bnoten|walno|hazelno|pinda|cashew|amandel|pesto/i,zuivel:/(?<!kokos|amandel|haver|soja)melk|kaas|(?<!kokos)room|(?<!pinda)boter|yoghurt|kwark|\bfeta|mozza|burrata|parmez|crème/i,
   gluten:/pasta|spaghetti|penne|rigatoni|macaroni|lasagne|noedel|brood|tortilla|wrap|couscous|bulgur|\b(tarwe)?bloem\b/i};
-const raad=l=>BEVAT.filter(b=>l.some(i=>ZIT[b].test(i.n)));
+const raad=l=>WENSEN.filter(b=>l.some(i=>ZIT[b].test(i.n)));
 // Gerechten van voor deze versie hebben nog geen `bevat`. Dan leest Thuis het uit de ingrediënten.
 export const bevatVan=d=>d.bevat??raad(d.ing);
 
@@ -27,7 +25,7 @@ function gerechtForm(d,dg,na){
   const zit=d?bevatVan(d):[];
   formulier(d?d.n:'Nieuw gerecht',[['n','Naam',d?.n,'','Bijvoorbeeld lasagne'],['ing','Ingrediënten voor twee, één per regel',d?ingText(d.ing):'','area','400 g kipfilet\n1 paprika'],
     ['min','Minuten',d?.min||30,'num'],['steps','Bereiding, één stap per regel',d?d.steps??STEPS[d.n]??'':'','area','Snijd de ui\nBak het gehakt 5 minuten'],['url','Link naar het recept, mag leeg',d?.url,'url'],
-    ['bevat','','','vast',`<fieldset class="f"><legend>Dit zit erin</legend><p class="soft s" style="margin-bottom:8px">Geraden uit de ingrediënten. Pas aan wat niet klopt.</p><div class="opts">${BEVAT.map(b=>`<label><input type="checkbox" name="bevat" value="${esc(b)}" ${zit.includes(b)?'checked':''}>${esc(cap(b))}</label>`).join('')}</div></fieldset>`],
+    ['bevat','','','vast',`<fieldset class="f"><legend>Dit zit erin</legend><p class="soft s" style="margin-bottom:8px">Geraden uit de ingrediënten. Pas aan wat niet klopt.</p><div class="opts">${WENSEN.map(b=>`<label><input type="checkbox" name="bevat" value="${esc(b)}" ${zit.includes(b)?'checked':''}>${esc(cap(b))}</label>`).join('')}</div></fieldset>`],
     ['art','Bord',d?.art||'bowl','sel',BORD.map(([k,t])=>[k,`${plate(k,'bord')}${t}`])]],
     f=>{const v={n:f.n,art:f.art,steps:schoon(f.steps),url:/^https?:\/\//i.test(f.url)?f.url:'',min:Math.round(num(f.min))||30,ing:toIng(f.ing),bevat:[...$('sheet').querySelectorAll('[name=bevat]:checked')].map(e=>e.value)},id=d?.id||uid();
       act(d?'Bewaard':`${v.n} staat bij jullie gerechten`,()=>{if(!d)return S.dishes.push({id,e:0,...v});const x=S.dishes.find(x=>x.id==id);if(!x)throw new Error('weg');Object.assign(x,v)});

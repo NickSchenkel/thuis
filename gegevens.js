@@ -112,9 +112,11 @@ export const EASY={_rest:{id:'_rest',n:'Restjes',art:'rest',min:10,e:0,ing:[],ea
 export const dish=id=>EASY[id]||S.dishes.find(d=>d.id===id);
 export const days=()=>Array.from({length:7},(_,i)=>plus(today(),i));
 export const due=c=>c.ev-diff(c.last,today());
-export const busy=k=>EV.filter(e=>e.d==k&&(e.all?/vakantie|weekend|\bweg\b|hotel/i.test(e.n):e.f<'19:30'&&e.e>'18:00'&&!/dienst|werk/i.test(e.n)));
+// Een dienst is werken; uit eten met werk is dat niet.
+export const dienst=e=>/dienst|werk/i.test(e.n)&&!/eten|diner|borrel|uitje|feest/i.test(e.n);
+export const busy=k=>EV.filter(e=>e.d==k&&(e.all?/vakantie|weekend|\bweg\b|hotel/i.test(e.n):e.f<'19:30'&&e.e>'18:00'&&!dienst(e)));
 // Wie er die avond werkt en dus niet kan koken.
-export const werkt=k=>{const e=EV.find(e=>e.d==k&&/dienst|werk/i.test(e.n)&&e.f<'19:00'&&e.e>'18:00');return e?mensen().find(p=>e.n.includes(p.n))?.id||'?':''};
+export const werkt=k=>{const e=EV.find(e=>e.d==k&&dienst(e)&&e.f<'19:00'&&e.e>'18:00');return e?mensen().find(p=>e.n.includes(p.n))?.id||'?':''};
 export const evs=k=>EV.filter(e=>e.d==k).sort((a,b)=>a.f<b.f?-1:1);
 // Thuis eten: jullie eigen keuze (h) gaat voor, dan een gekozen gerecht, en pas daarna de agenda.
 export const nietThuis=k=>{const w=S.week[k];return w?.h=='out'||(w?.h!='in'&&!(w&&dish(w.d))&&busy(k).length>0)};

@@ -124,8 +124,6 @@ dialog.full{max-height:none;height:100dvh;border-radius:0}
 .swap{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:4px 0 14px}.swap button{display:grid;justify-items:center;gap:4px;font-size:14px;font-weight:620;min-height:68px;align-content:center}.swap svg,.swap i{width:44px;height:44px;border-radius:50%;background:var(--field)}
 .sug .meer{background:var(--field);display:grid;align-content:center;justify-items:center;gap:10px;text-align:center}.sug .meer svg{width:30px;height:30px;margin:0}
 dialog .set{width:100%}.set:has(.wie){flex-wrap:wrap;padding-block:12px}.set.ruil{min-height:0;padding-top:16px}.hint{margin:-6px 0 12px}.leegknop{display:block;margin:10px auto 0}.set .link{display:grid;align-items:center}
-/* .f van het formulier raakt ook .round.f, en een tekstvak erft het lettertype niet vanzelf. */
-.step .round.f{display:grid;margin:0}textarea.fld{font-family:inherit}
 .mini{flex:none;width:56px;height:56px}
 .vast{position:sticky;bottom:0;background:var(--bg);padding:12px 0 calc(16px + env(safe-area-inset-bottom,0px));margin-bottom:calc(-24px - env(safe-area-inset-bottom,0px))}
 .prop{display:flex;align-items:center;gap:12px;min-height:72px;border-radius:20px;padding:4px 6px 4px 14px;margin-top:6px}.prop .g{flex:1}.prop b{display:block;font-weight:650;line-height:1.2}.prop svg.pl{width:60px;margin:-2px 0;flex:none}
