@@ -1,7 +1,8 @@
 // Geld: waar gaat de inleg heen, wie heeft gestort, wat kosten de boodschappen en wanneer is een spaardoel klaar.
 import {$,S,act,cap,doeners,dt,esc,eur,fmt,key,mensen,nl,num,plans,solo,today,uid,whole} from '../gegevens.js';
-import {bar,formulier,ic,ava,link,pr,sec,TICK,vink} from '../basis.js';
-import {kosten,lijst,weekBudget} from '../winkel.js';
+import {formulier,ic,link,pr,sec,top,vink} from '../basis.js';
+import {delen as budgetDelen,over as budgetOver} from './budget.js';
+import {begroting} from '../winkel.js';
 const som=(l,f)=>l.reduce((n,x)=>n+(+f(x)||0),0), r2=n=>Math.round(n*100)/100, nz=n=>n?nl(r2(+n)):'';
 const jul=(wij,ik)=>solo()?ik:wij;
 // ---- maanden als '2027-03' ----
@@ -22,47 +23,45 @@ const krap=(g,m)=>{const l=over(g),by=tegen(g);if(!l||!ymOk(by))return'';const n
   return m>=n?'':by<=ymNow()?`${cap(ymText(by))} is al bereikt. Er is nog ${eur(l)} nodig.`:`Voor ${ymText(by)} is ${eur(n)} per maand nodig.`};
 const speling=v=>v<0?`${jul('Jullie komen','Je komt')} dan ${eur(-v)} per maand tekort.`:`Dan blijft er ${eur(v)} speling over.`;
 
-const stap=(ok,i,t,s,a)=>`<button class="row" data-a="${a}">${ok?`<span class="nr ok">${ic('check')}</span>`:`<span class="nr">${i}</span>`}<span class="g"><b>${t}</b><span class="s soft">${s}</span></span>${ic('right')}</button>`;
+const stap=(ok,i,t,s,a)=>`<button class="row" data-a="${a}">${ok?`<span class="nr ok">${ic('check')}</span>`:`<span class="nr">${i}</span>`}<span class="g"><b>${t}</b><span class="s soft">${s}</span></span>${ic('right','kk')}</button>`;
 const doelKaart=g=>{const l=over(g),w=nodig(g),m=+g.m||0,max=Math.max(500,Math.ceil(Math.max(m,ymOk(tegen(g))?perMaand(l,tegen(g)):0)*1.5/50)*50);
-  return`<article class="doel"><button class="row" data-a="spaardoel:${g.id}"><span class="g"><b class="kopje">${esc(g.n)}</b><span class="s soft num">${eur(r2(+g.have||0))} van ${eur(w)}</span></span>${ic('right')}</button>${pr(w?g.have/w:0,'background:var(--ok)')}
+  return`<article class="doel"><button class="row" data-a="spaardoel:${g.id}"><span class="g"><b class="kopje">${esc(g.n)}</b><span class="s soft num">${eur(r2(+g.have||0))} van ${eur(w)}</span></span>${ic('right','kk')}</button>${pr(w?g.have/w:0)}
   ${w&&!l?`<p class="regeltje">Gehaald.${m?` Er staat nog ${eur(m)} per maand voor klaar. ${link('spaarstop:'+g.id,'Stop de inleg')}`:''}</p>`
-   :`<label class="paar num" for="r-${g.id}"><span id="m-${g.id}">${eur(m)} per maand</span><b id="k-${g.id}">${klaar(g,m)}</b></label><input id="r-${g.id}" type="range" min="0" max="${max}" step="10" value="${m}" data-doel="${g.id}" aria-valuetext="${eur(m)} per maand, ${klaar(g,m)}"><p class="s" id="v-${g.id}" ${krap(g,m)?'':'hidden'}>${krap(g,m)}</p>`}</article>`};
+   :`<label class="paar num" for="r-${g.id}"><span id="m-${g.id}">${eur(m)} per maand</span><b id="k-${g.id}">${klaar(g,m)}</b></label><input id="r-${g.id}" type="range" min="0" max="${max}" step="10" value="${m}" style="--v:${m/max*100}%" data-doel="${g.id}" aria-valuetext="${eur(m)} per maand, ${klaar(g,m)}"><p class="s soft" id="v-${g.id}" ${krap(g,m)?'':'hidden'}>${krap(g,m)}</p>`}</article>`};
 
 export function teken(){
   const inc=inleg(),fix=vast(),sp=sparen(),vrij=r2(inc-fix-sp),mk=ymNow(),pd=S.paid[mk]||{},start=!inc||!S.fix.length,L=inleggers();
-  const delen=[['Vaste lasten',fix,'light-dark(#1b1830,#8d86a8)'],['Sparen',sp,'var(--ok)'],['Speling',Math.max(0,vrij),'light-dark(#fff,#e9b3c6)']];
-  const top=start?`<p style="margin-top:6px;max-width:32ch">${jul('Wat leggen jullie samen in, en waar gaat het heen?','Wat zet je opzij, en waar gaat het heen?')}</p>`
-    :`<p class="big num ${eur(inc).length>8?'lang':''}">${eur(inc)}</p><p>${L.length>1?'leggen jullie samen in per maand':jul('gaat er per maand in de pot','zet je per maand opzij')}</p><div class="pot" aria-hidden="true">${delen.filter(x=>x[1]).map(x=>`<i style="flex:${x[1]} 0 0;background:${x[2]}"></i>`).join('')}</div>
-     <div style="margin-top:12px">${delen.map(x=>`<div class="key"><i style="background:${x[2]}"></i>${x[0]}<b class="num">${eur(x[1])}</b></div>`).join('')}</div>${vrij<0?`<p class="late" style="margin-top:6px">${jul('Jullie komen','Je komt')} ${eur(-vrij)} per maand tekort. Leg meer in of spaar minder.</p>`:''}${link('inleg','Inleg aanpassen')}`;
+  const delen=[['Vaste lasten',fix,'var(--ink)'],['Sparen',sp,'light-dark(#8a8a91,#8e8e95)'],['Speling',Math.max(0,vrij),'light-dark(#d2d2d7,#48484b)']];
+  const boven=start?`<p class="soft">${jul('Wat leggen jullie samen in, en waar gaat het heen?','Wat zet je opzij, en waar gaat het heen?')}</p>`
+    :`<p class="big num">${eur(inc)}</p><p class="soft">${L.length>1?'leggen jullie samen in per maand':jul('gaat er per maand in de pot','zet je per maand opzij')}</p><div class="pot" aria-hidden="true">${delen.filter(x=>x[1]).map(x=>`<i style="flex:${x[1]} 0 0;background:${x[2]}"></i>`).join('')}</div>
+     <div style="margin-top:10px">${delen.map(x=>`<div class="key"><i style="background:${x[2]}"></i>${x[0]}<b class="num">${eur(x[1])}</b></div>`).join('')}</div>${vrij<0?`<p class="late s">${jul('Jullie komen','Je komt')} ${eur(-vrij)} per maand tekort. Leg meer in of spaar minder.</p>`:''}${link('inleg','Inleg aanpassen')}`;
   // Eerste keer: drie stappen, de volgende is de hoofdknop.
   const stappen=[[S.fix.length,`Zet ${jul('jullie','je')} vaste lasten erin`,S.fix.length?eur(fix)+' per maand':'Huur, energie, boodschappen','last','Begin met vaste lasten'],[S.goals.length,`Kies waar ${jul('jullie','je')} voor ${jul('sparen','spaart')}`,S.goals.length?eur(sp)+' per maand':'Mag ook later','spaardoel','Kies een spaardoel'],[inc,jul('Spreek de inleg af','Bepaal je inleg'),inc?eur(inc)+' per maand':jul('Gelijk verdeeld of naar salaris','Wat je per maand opzij zet'),'inleg',jul('Spreek de inleg af','Bepaal je inleg')]];
   const nu=!S.fix.length?stappen[0]:stappen[2];
-  const uitleg=`<div class="rows" style="margin-top:14px">${stappen.map((x,i)=>stap(x[0],i+1,x[1],x[2],x[3])).join('')}</div><button class="btn wide" style="margin-top:14px" data-a="${nu[3]}">${nu[4]}</button>`;
-  // Boodschappen naast het weekbudget. Dat budget is de vaste last met die naam.
-  const wk=kosten(lijst()),bud=weekBudget(),post=S.fix.find(x=>/boodschap/i.test(x.n)),teveel=wk-bud;
-  const eten=bud?`${sec('Boodschappen deze week',link('last:'+post.id,'Budget'))}<button class="row" data-a="ga:boodschappen"><span class="g"><b class="num">Ongeveer ${eur(Math.round(wk))} van ${eur(Math.round(bud))}</b><span class="s ${teveel>=1?'late':'soft'} num" style="margin-bottom:9px">${teveel>=1?`${eur(Math.round(teveel))} boven het weekbudget`:`Nog ${eur(Math.round(-teveel))} over`}</span>${pr(wk/bud,`background:var(--${teveel>=1?'late':'ok'})`)}</span></button>`
-    :`${sec('Boodschappen deze week')}<button class="row" data-a="last::boodschappen"><span class="g"><b class="num">Ongeveer ${eur(Math.round(wk))}</b><span class="s soft">Zet een bedrag bij de vaste lasten, dan zie je wat er over is</span></span>${ic('right')}</button>`;
+  const uitleg=`<div class="rows" style="margin-top:14px">${stappen.map((x,i)=>stap(x[0],i+1,x[1],x[2],x[3])).join('')}</div><button class="btn wide" style="margin-top:16px" data-a="${nu[3]}">${nu[4]}</button>`;
+  // Boodschappen: dezelfde bedragen als in het weekmenu en onder de lijst.
+  const g=begroting(),eten=g.b?`${sec('Boodschappen deze week',link('budget','Budget'))}<p class="num"><b>Circa ${eur(g.t)} van ${eur(g.b)}</b><span class="soft">, ${budgetOver(g.t,g.b)}</span></p>${budgetDelen()}`
+    :`${sec('Boodschappen deze week')}<button class="row" data-a="budget"><span class="g"><b class="num">Circa ${eur(g.t)}</b><span class="s soft">Zet een budget, dan plant het weekmenu mee</span></span>${ic('right','kk')}</button>`;
   // Gestort en bijgeschreven, per maand.
   const naarDoel=r2(pd.s?som(S.goals,g=>g.log?.[mk]):som(S.goals,g=>Math.min(+g.m||0,over(g)))),ja=h=>h.replace('class="row"','class="row ja"');
   const allen=L.every(p=>pd[p.id]);
-  const maand=`${sec('Inleg van '+fmt(today(),{month:'long'}),allen?`<span class="s klaarmerk">${ic('check')}Compleet</span>`:'')}<div class="rows">${L.map(p=>ja(vink('gestort:'+p.id,pd[p.id],L.length>1?p.n:'Inleg',pd[p.id]?'Gestort':'Nog overmaken',`<b class="num">${eur(bedrag(p.id))}</b>`))).join('')}${naarDoel||pd.s?ja(vink('bijgeschreven',pd.s,'Naar de spaardoelen',pd.s?`Bijgeschreven bij ${jul('jullie','je')} doelen`:'Tik als het is overgemaakt',`<b class="num">${eur(naarDoel)}</b>`)):''}</div>`;
-  const doelen=`${sec('Sparen',link('spaardoel','Doel erbij'))}${S.goals.map(doelKaart).join('')||`<p class="soft">Nog geen spaardoel. Kies iets en zie meteen wat ${jul('jullie','je')} per maand opzij ${jul('leggen','legt')}.</p>`}`;
-  const lasten=`${sec('Vaste lasten',link('last','Post erbij'))}<div class="rows">${S.fix.slice().sort((a,b)=>b.v-a.v).map(x=>`<button class="row laag" data-a="last:${x.id}"><span class="g">${esc(x.n)}</span><b class="num">${eur(+x.v||0)}</b></button>`).join('')}<div class="row laag"><b class="g">Totaal per maand</b><b class="num">${eur(fix)}</b></div></div>`;
-  return`<header class="top tint" style="--c:#f7b9cf;padding-bottom:${start?22:12}px"><div class="in">${bar('<h1>Geld</h1>')}${top}</div></header>
-  <div class="in">${start?uitleg+(S.goals.length?doelen:'')+(S.fix.length?lasten:''):eten+maand+doelen+lasten}</div>`}
+  const maand=`${sec('Inleg van '+fmt(today(),{month:'long'}),allen?`<span class="s soft">Compleet</span>`:'')}<div class="rows">${L.map(p=>ja(vink('gestort:'+p.id,pd[p.id],L.length>1?p.n:'Inleg',pd[p.id]?'Gestort':'Nog overmaken',`<span class="num">${eur(bedrag(p.id))}</span>`))).join('')}${naarDoel||pd.s?ja(vink('bijgeschreven',pd.s,'Naar de spaardoelen',pd.s?`Bijgeschreven bij ${jul('jullie','je')} doelen`:'Tik als het is overgemaakt',`<span class="num">${eur(naarDoel)}</span>`)):''}</div>`;
+  const doelen=`${sec('Sparen',link('spaardoel','Nieuw doel'))}${S.goals.map(doelKaart).join('')||`<p class="soft">Nog geen spaardoel. Kies iets en zie meteen wat ${jul('jullie','je')} per maand opzij ${jul('leggen','legt')}.</p>`}`;
+  const lasten=`${sec('Vaste lasten',link('last','Toevoegen'))}<div class="rows">${S.fix.slice().sort((a,b)=>b.v-a.v).map(x=>`<button class="row laag" data-a="last:${x.id}"><span class="g">${esc(x.n)}</span><span class="num">${eur(+x.v||0)}</span></button>`).join('')}<div class="row laag"><b class="g">Totaal per maand</b><b class="num">${eur(fix)}</b></div></div>`;
+  return`${top('Geld',{ik:1})}<div class="in">${boven}${start?uitleg+(S.goals.length?doelen:'')+(S.fix.length?lasten:''):eten+maand+doelen+lasten}</div>`}
 
 // ---- schuiven aan een spaardoel laat meteen zien wat het doet, loslaten bewaart ----
 const doelVan=e=>{const id=e.target.dataset?.doel;return id&&S?.goals.find(g=>g.id==id)};
 document.addEventListener('input',e=>{const g=doelVan(e);if(!g)return;const m=+e.target.value,id=g.id,k=klaar(g,m),inc=inleg();
-  $('m-'+id).textContent=eur(m)+' per maand';$('k-'+id).textContent=k;e.target.setAttribute('aria-valuetext',`${eur(m)} per maand, ${k}`);
-  const v=r2(inc-vast()-sparen()+(+g.m||0)-m),p=$('v-'+id);p.textContent=[krap(g,m),inc?speling(v):''].filter(Boolean).join(' ');p.className='s '+(inc&&v<0?'late':'');p.hidden=!p.textContent});
+  e.target.style.setProperty('--v',m/e.target.max*100+'%');$('m-'+id).textContent=eur(m)+' per maand';$('k-'+id).textContent=k;e.target.setAttribute('aria-valuetext',`${eur(m)} per maand, ${k}`);
+  const v=r2(inc-vast()-sparen()+(+g.m||0)-m),p=$('v-'+id);p.textContent=[krap(g,m),inc?speling(v):''].filter(Boolean).join(' ');p.className='s '+(inc&&v<0?'late':'soft');p.hidden=!p.textContent});
 document.addEventListener('change',e=>{const g=doelVan(e);if(!g)return;const f=e.target.id;act('Spaarbedrag bewaard',()=>S.goals.find(x=>x.id==g.id).m=+e.target.value);$(f)?.focus({preventScroll:true})});
 
 // ---- formulieren ----
 const vorm=()=>$('sheet').querySelector('form');let reken={};
 const weg=(l,id)=>{const i=l.findIndex(x=>x.id==id);if(i>=0)l.splice(i,1)};
 function last(id,soort){const x=S.fix.find(y=>y.id==id),b=soort=='boodschappen';
-  formulier(x?x.n:'Nieuwe vaste last',[['n','Wat',x?.n||(b?'Boodschappen':''),'','Bijvoorbeeld huur'],['v','Bedrag per maand',nz(x?.v),'num'],...(b||/boodschap/i.test(x?.n)?[['','','','vast',`<p class="soft s" style="margin-top:10px">Dit is ook ${jul('jullie','je')} weekbudget bij de boodschappen.</p>`]]:[])],
+  formulier(x?x.n:'Nieuwe vaste last',[['n','Wat',x?.n||(b?'Boodschappen':''),'','Bijvoorbeeld huur'],['v','Bedrag per maand',nz(x?.v),'num'],...(b||/boodschap/i.test(x?.n)?[['','','','vast',`<p class="soft s" style="margin-top:10px">Een deel hiervan is voor het avondeten. Het weekmenu plant daarbinnen.</p>`]]:[])],
     f=>act('Bewaard',()=>{const v={n:f.n,v:num(f.v)};x?Object.assign(S.fix.find(y=>y.id==x.id),v):S.fix.push({id:uid(),...v})}),x&&(()=>act('Verwijderd',()=>weg(S.fix,x.id))))}
 
 // Sparen: van datum naar bedrag, of van bedrag naar datum.
@@ -85,13 +84,13 @@ function doel(g){const vk=kostVast(g),ruim=r2(inleg()-vast()-sparen()+(g?.id?+g.
     else if(by){const n=ymOk(E.by.value)?ymDiff(ymNow(),E.by.value):0;if(n<1)txt='Kies een maand die nog moet komen.';else{m=perMaand(l,E.by.value);big=eur(m);txt=`per maand, ${maanden(n)} lang`}}
     else{m=num(E.m.value);if(!m)txt=`Vul in hoeveel ${jul('jullie','je')} per maand ${jul('sparen','spaart')}.`;else{const n=duurt(l,m);if(n>600)txt='Zo duurt het langer dan 50 jaar.';else{big=cap(ymText(ymAdd(ymNow(),n)));txt=`Klaar over ${maanden(n)}`}}}
     $('cbig').textContent=big;$('cbig').hidden=!big;$('ctxt').textContent=txt;const v=r2(ruim-m);
-    $('croom').textContent=m&&inleg()?speling(v):'';$('croom').className='s '+(v<0?'late':'')};
+    $('croom').textContent=m&&inleg()?speling(v):'';$('croom').className='s '+(v<0?'late':'soft')};
   reken={over(n){E.by.value=ymAdd(ymNow(),+n);zeg()}};F.addEventListener('change',e=>{if(e.target.name=='how')zelf=e.target.value=='m'&&hoe=='by'});F.addEventListener('input',zeg);zeg()}
 
 // Inleg afspreken: vrij in te vullen, gelijk verdeeld of naar salaris. Werkt voor elk aantal mensen.
 function inlegForm(){const J=S.joint,basis=r2(vast()+sparen()),P=mensen().filter(p=>p.doet||bedrag(p.id)),L0=inleggers().map(p=>p.id),kies=P.length>2;
   formulier(P.length>1?'Inleg afspreken':'Inleg',[['','','','vast',`<p class="soft">Vaste lasten en sparen samen: <b class="num">${eur(basis)}</b></p>`],['m','Speling per maand',nz(J.m),'num'],
-    ...(kies?[['','','','vast',`<fieldset class="f"><legend>Wie legt in</legend><div class="opts">${P.map(p=>`<label><input type="checkbox" data-legt="${esc(p.id)}" ${L0.includes(p.id)?'checked':''}>${ava(p.id)}${esc(p.n)}</label>`).join('')}</div></fieldset>`]]:[]),
+    ...(kies?[['','','','vast',`<fieldset class="f"><legend>Wie legt in</legend><div class="opts">${P.map(p=>`<label><input type="checkbox" data-legt="${esc(p.id)}" ${L0.includes(p.id)?'checked':''}>${esc(p.n)}</label>`).join('')}</div></fieldset>`]]:[]),
     ['','','','vast',`<div class="uitkomst"><p id="jt" role="status"></p>${P.length>1?`<div class="acts" style="margin-top:10px"><button type="button" class="btn alt" data-a="geldreken:gelijk">${P.length>2?'Gelijk verdelen':'Ieder de helft'}</button><button type="button" class="btn alt" data-a="geldreken:salaris">Naar salaris</button></div>`:`<button type="button" class="btn alt wide" style="margin-top:10px" data-a="geldreken:gelijk">Neem dit bedrag over</button>`}</div>
      <div id="sal" hidden>${P.map(p=>`<label class="f" data-van="${esc(p.id)}"><span>Netto salaris ${esc(p.n)}</span><input class="fld" data-sal="${esc(p.id)}" inputmode="decimal" autocomplete="off" placeholder="0"></label>`).join('')}<p class="soft s" style="margin-top:10px">Alleen om te rekenen. Salarissen worden niet bewaard.</p></div>
      ${P.map(p=>`<label class="f" data-van="${esc(p.id)}"><span>Inleg ${P.length>1?esc(p.n):'per maand'}</span><input class="fld" data-in="${esc(p.id)}" inputmode="decimal" autocomplete="off" placeholder="0" value="${nz(bedrag(p.id))}"></label>`).join('')}`]],

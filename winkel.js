@@ -1,5 +1,5 @@
 // Boodschappen: producten van Albert Heijn, ingrediënten lezen en de lijst afleiden uit het weekmenu.
-import {S,act,render,geladen,today,days,plus,diff,esc,nl,rondes,rondeDagen,porties,eten,whole} from './gegevens.js';
+import {S,act,render,geladen,today,days,plus,diff,dish,esc,nl,rondes,rondeDagen,porties,eten,whole} from './gegevens.js';
 // ---- Albert Heijn: producten uit de open dataset van Checkjebon (MIT), peildatum hieronder ----
 export let ahDate='', CM=new Map();
 export const SEEDAH={"spitskool":[239451,"AH Spitskool","per stuk",1.65],"wortel":[221495,"AH Wortelen","500 g",1.09],"limoen":[231211,"AH Limoen","per stuk",0.69],"kipfilet":[589121,"AH Kipfiletreepjes","500 g",7.49],"kwark":[63453,"AH Magere kwark","500 g",1.49],"mini-tortilla’s":[164955,"AH Tortilla naturel wraps mini","232 g",1.19],"gochujang":[518431,"Sempio Gochujang korean chilli paste vegan","250 g",2.69],"komkommer":[54074,"AH Komkommer","per stuk",0.85],"avocado":[169797,"AH Avocado","per stuk",1.35],"mango":[93224,"AH Mango","per stuk",1.99],"zalm":[135757,"AH Zalmfilet","250 g",4.59],"edamame":[585659,"AH Terra Edamame","200 g",1.59],"sushirijst":[583715,"AH Sushi rijst","500 g",2.49],"ui":[525847,"AH Gele uien","3 stuks",0.89],"gember":[104818,"AH Biologisch Gember","150 g",2.19],"tomatenblokjes":[30851,"AH Tomatenblokjes","400 g",0.59],"basmatirijst":[80148,"AH Basmatirijst","400 g",1.49],"broccoli":[4177,"AH Broccoli","500 g",1.05],"paprika":[4117,"AH Paprika rood","per stuk",0.79],"garnalen":[523283,"AH Garnalen","200 g",5.49],"noedels":[597626,"AH Eiernoedels","250 g",2.79],"cherrytomaten":[4137,"AH Cherrytomaten","250 g",1.05],"basilicum":[41172,"AH Basilicum","15 g",1.19],"burrata":[560692,"AH Burrata 50+","250 g",1.99],"rigatoni":[173138,"Grand' Italia Rigatoni tradizionali","500 g",1.99],"citroen":[230708,"AH Citroen","per stuk",0.69],"rode linzen":[469879,"AH Terra Biologisch rode linzen","500 g",1.99],"kokosmelk":[317636,"Go-Tan Kokosmelk","400 ml",2.39],"eieren":[1521,"AH Scharreleieren M","6 stuks",2.49],"feta":[462469,"AH Griekse feta","200 g",2.35],"Koffiebonen":[161536,"Perla Huisblends Goud koffiebonen","500 g",8.99],"Vaatwastabletten":[479596,"AH Classic vaatwastablet","60 stuks",3.75]};
@@ -57,6 +57,17 @@ export function lijst(f,thuis){
 }
 export const kosten=l=>l.reduce((t,x)=>t+(x.ah?price(x.ah)*x.k:0),0);
 
+// ---- boodschappenbudget: een deel voor het avondeten, de rest voor ontbijt, lunch, drinken en huishouden ----
+export const budgetPost=()=>S.fix.find(x=>/boodschap/i.test(x.n)), deelEten=()=>+budgetPost()?.eten||60;
+// Wat het avondeten van deze zeven dagen kost, ook als het al gehaald is. plan={dag:gerecht-id} rekent met een andere keuze, '' laat een dag leeg.
+export function etenKost(plan={}){const m=new Map();
+  for(const k of days()){const d=k in plan?dish(plan[k]):eten(k);if(d)for(const i of d.ing){if(!i.ah||inStock(i))continue;const id=gid(i),o=m.get(id)||{i,q:0};o.q+=i.q*porties(S.week[k])/2;m.set(id,o)}}
+  let t=0;for(const{i,q}of m.values())t+=price(i.ah)*packs(i.ah,q,i.u);return t}
+// Losse boodschappen op de lijst, en wat er de afgelopen week los is gekocht.
+const restKost=()=>S.extra.reduce((t,e)=>t+(e.ah?price(e.ah)*(+e.k||1):0),0)+Object.values(S.often).reduce((t,o)=>t+(o.l&&o.ah&&diff(o.l,today())<7?price(o.ah)*(o.k||1):0),0);
+// Hele euro's, en eten + rest is altijd samen het totaal. Alle schermen gebruiken deze bedragen.
+export function begroting(){const b=Math.round(weekBudget()),be=Math.round(b*deelEten()/100),e=Math.round(etenKost()),r=Math.round(restKost());return{b,be,br:b-be,e,r,t:e+r}}
+
 // ---- in de kar, per dag ----
 // Twee rondes kunnen allebei uien nodig hebben. S.got[id] houdt daarom bij voor welke dagen iets in de kar ligt: '2026-12-26,2026-12-28',
 // met 'taak' voor spullen bij een plantaak. Een 1 (los product, of een vinkje van de vorige versie) geldt voor alles.
@@ -85,7 +96,7 @@ export function ruimOp(f){const{kar}=verdeel(f),dagen=typeof f=='string'?[f]:f?r
   for(const k of compleet)S.week[k].in=1;for(const t of af)t.got=1;
   const weg=new Set();
   for(const x of kar){if(!x.x){if(S.stock[sk(x)]==2)S.stock[sk(x)]=1;continue}
-    const q=x.ah?'ah'+x.ah.i:x.n.toLowerCase();S.often[q]={n:x.n,ah:x.ah||null,c:(S.often[q]?.c||0)+1};weg.add(x.id);delete S.got[x.id]}
+    const q=x.ah?'ah'+x.ah.i:x.n.toLowerCase();const o=S.often[q];S.often[q]={n:x.n,ah:x.ah||null,c:(o?.c||0)+1,l:today(),k:(o?.l&&diff(o.l,today())<7?+o.k||0:0)+(+x.k||1)};weg.add(x.id);delete S.got[x.id]}
   for(let i=S.extra.length;i--;)if(weg.has(S.extra[i].id))S.extra.splice(i,1);
   // Vinkjes blijven alleen staan voor wat nog niet compleet is.
   for(const[id,l]of over){if(S.extra.some(e=>e.id==id)||weg.has(id))continue;const nog=new Set(vraagt(id).map(p=>p.d)),r=l.filter(k=>nog.has(k));if(r.length)S.got[id]=r.join(',');else delete S.got[id]}}

@@ -1,12 +1,12 @@
 // Instellingen: wie er wonen, wat jullie gebruiken, samen delen, agenda, back-up en de eerste start.
 import {$,ME,PROEF,S,act,agendaHaal,backup,begin,conf,deel,doeMee,doeners,esc,evState,koppelcode,mensen,nietLijst,persoon,solo,state,today,uid,wachtend,WENSEN,wie,wis,zetAgenda,zetIk,zetTerug,aan} from '../gegevens.js';
-import {ava,dicht,doe,formulier,ic,kop,link,paneel,plate,vink} from '../basis.js';
+import {ava,dicht,doe,formulier,ic,kop,link,paneel,vink} from '../basis.js';
 import {seed} from '../begin.js';
-const jul=(wij,ik)=>solo()?ik:wij, kopje=(t,r='')=>`<div class="sec"><h3>${t}</h3>${r}</div>`, ja=h=>h.replace('class="row"','class="row ja"');
-const rij=(a,t,s,voor='')=>`<button class="row" data-a="${a}">${voor}<span class="g"><b>${t}</b>${s?`<span class="s soft">${s}</span>`:''}</span>${ic('right')}</button>`;
+const jul=(wij,ik)=>solo()?ik:wij, kopje=(t,r='')=>`<div class="sec" style="margin-top:20px"><h3 style="margin:0">${t}</h3>${r}</div>`, ja=h=>h.replace('class="row"','class="row ja"');
+const rij=(a,t,s,voor='')=>`<button class="row" data-a="${a}">${voor}<span class="g"><b>${t}</b>${s?`<span class="s soft">${s}</span>`:''}</span>${ic('right','kk')}</button>`;
 const en=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' en '+l.at(-1);
 const vorm=()=>$('sheet').querySelector('form');
-const terugNaar=(a='instellingen')=>$('sheet').querySelector('.sh').insertAdjacentHTML('afterbegin',`<button type="button" class="round terug" data-a="${a}" aria-label="Terug">${ic('left')}</button>`);
+const terugNaar=(a='instellingen')=>$('sheet').querySelector('.sh').insertAdjacentHTML('afterbegin',`<button type="button" class="round terug" data-a="${a}" aria-label="Terug">${ic('terug')}</button>`);
 // Namen en codes: iOS mag er niets aan verbeteren.
 const letterlijk=()=>vorm().querySelectorAll('input,textarea').forEach(e=>{e.autocapitalize='off';e.spellcheck=false;e.setAttribute('autocorrect','off')});
 
@@ -18,11 +18,11 @@ export function instellingen(){
   const deelt=conf?(state?esc(state):wachtend()?'Bezig met delen':'Alles is gedeeld'):`Alles staat alleen op deze telefoon`;
   paneel(`${kop('Instellingen')}
   ${kopje(jul('Wie wonen er','Wie woont er'),link('persoon','Persoon erbij'))}<div class="rows">${mensen().map(p=>rij('persoon:'+esc(p.id),esc(p.n),esc(over(p)),ava(p.id))).join('')}</div>
-  ${solo()?'':`${kopje('Van wie is deze telefoon?')}<div class="wie" role="group" aria-label="Van wie is deze telefoon?">${doeners().map(p=>`<button data-a="ben:${esc(p.id)}" aria-pressed="${p.id==ME}">${ava(p.id)}${esc(p.n)}</button>`).join('')}</div>`}
+  ${solo()?'':`${kopje('Van wie is deze telefoon?')}<div class="wie" role="group" aria-label="Van wie is deze telefoon?">${doeners().map(p=>`<button data-a="ben:${esc(p.id)}" aria-pressed="${p.id==ME}">${esc(p.n)}</button>`).join('')}</div>`}
   ${kopje(`Wat ${jul('gebruiken jullie','gebruik je')}?`)}<div class="rows">${[['huis','Huis','Klussen en plannen'],['geld','Geld','Inleg, vaste lasten en sparen']].map(([k,t,s])=>ja(vink('onderdeel:'+k,aan(k),t,s))).join('')}</div>
   <p class="soft s">Zet je iets uit, dan verdwijnt alleen de tab. Alles blijft bewaard.</p>
-  ${kopje('Delen en bewaren')}<div class="rows">${rij('delen','Samen delen',deelt)}${rij('agendalink','Gedeelde agenda',!conf?'Kan zodra '+jul('jullie samen delen','je deelt'):S.cal?esc(evState||'Gekoppeld'):'Nog niet gekoppeld')}${rij('kopie','Back-up','Bewaar een bestand, of zet er een terug')}</div>
-  <button class="link" style="display:block;margin:22px auto 0" data-a="loskoppelen">Deze telefoon loskoppelen</button>`)}
+  ${kopje('Delen en bewaren')}<div class="rows">${rij('delen','Samen delen',deelt,ic('deel'))}${rij('agendalink','Gedeelde agenda',!conf?'Kan zodra '+jul('jullie samen delen','je deelt'):S.cal?esc(evState||'Gekoppeld'):'Nog niet gekoppeld',ic('agenda'))}${rij('kopie','Back-up','Bewaar een bestand, of zet er een terug',ic('fles'))}</div>
+  <button class="link mid" style="margin-top:20px" data-a="loskoppelen">Deze telefoon loskoppelen</button>`)}
 
 // ---- personen ----
 const straks=f=>{for(const k in S.week)if(k>=today()&&!S.week[k].ok)f(S.week[k])};
@@ -48,7 +48,7 @@ function persoonForm(id,na=instellingen,ikZelf){const p=id&&persoon(id),laatste=
     kan&&(()=>{act(p.n+' is weggehaald',()=>{haalUit(id,1);zetPersoon(id,{weg:1});if(S.joint[id])S.joint={...S.joint,[id]:0}});if(ME==id)zetIk('');instellingen()}),p||ikZelf?'Bewaar':'Voeg toe');
   if(ikZelf)terugNaar('wieben');else terugNaar()}
 // Na meedoen met een koppelcode: wie ben je, of hoor je er nog niet bij?
-const wieBen=()=>paneel(`${kop('Van wie is deze telefoon?')}<p class="soft" style="margin-bottom:14px">Dan zegt Thuis jij waar het over jou gaat.</p><div class="wie" role="group">${doeners().map(p=>`<button data-a="benklaar:${esc(p.id)}">${ava(p.id)}${esc(p.n)}</button>`).join('')}</div><button class="link" style="margin-top:14px" data-a="ikerbij">Ik sta er nog niet bij</button>`);
+const wieBen=()=>paneel(`${kop('Van wie is deze telefoon?')}<p class="soft" style="margin-bottom:14px">Dan zegt Thuis jij waar het over jou gaat.</p><div class="wie" role="group">${doeners().map(p=>`<button data-a="benklaar:${esc(p.id)}">${esc(p.n)}</button>`).join('')}</div><button class="link" style="margin-top:14px" data-a="ikerbij">Ik sta er nog niet bij</button>`);
 
 // ---- samen delen ----
 let SQL='';const haalSQL=()=>fetch('database.sql').then(r=>r.ok?r.text():Promise.reject()).then(t=>SQL=t).catch(()=>{});
@@ -59,10 +59,10 @@ const blok=(n,t,p,x='')=>`<div class="stapje"><span class="nr">${n}</span><div c
 function delen(){
   if(PROEF){paneel(`${kop('Samen delen')}<p class="soft">In de proefversie is alles verzonnen. Delen staat daarom uit.</p>`);return terugNaar()}
   if(conf){paneel(`${kop('Samen delen')}<p>${state?esc(state):wachtend()?'Bezig met delen.':'Alles is gedeeld.'}</p><p class="soft" style="margin-top:8px">Stuur de koppelcode naar wie mee mag doen. Diegene opent Thuis en kiest Ik heb een koppelcode. Met de code kun je alles lezen, dus deel hem alleen met huisgenoten.</p>
-    <button class="btn wide" style="margin-top:20px" data-a="codekopie">Kopieer koppelcode</button><p class="s" id="melding" role="status" style="min-height:1.4em;margin-top:10px;font-weight:620"></p><p class="soft s">Bewaar hem ook in Wachtwoorden. Is iedereen hem kwijt, dan is de inhoud niet meer te openen.</p>`);return terugNaar()}
+    <button class="btn wide" style="margin-top:20px" data-a="codekopie">Kopieer koppelcode</button><p class="s" id="melding" role="status" style="min-height:1.4em;margin-top:10px;font-weight:600"></p><p class="soft s">Bewaar hem ook in Wachtwoorden. Is iedereen hem kwijt, dan is de inhoud niet meer te openen.</p>`);return terugNaar()}
   haalSQL();formulier('Samen delen',[['','','','vast',`<p class="soft">Eén iemand stelt dit één keer in. Het duurt ongeveer tien minuten en gaat het makkelijkst op een computer.</p>
     ${blok(1,'Maak een gratis project','Op supabase.com. Kies een regio in Europa. Een betaalkaart is niet nodig.')}
-    ${blok(2,'Plak de code','Open daar SQL Editor, plak de code en kies Run.','<button type="button" class="btn alt wide" style="margin-top:12px" data-a="sqlkopie">Kopieer de code</button><p class="s" id="melding" role="status" style="margin-top:8px;font-weight:620"></p>')}
+    ${blok(2,'Plak de code','Open daar SQL Editor, plak de code en kies Run.','<button type="button" class="btn alt wide" style="margin-top:12px" data-a="sqlkopie">Kopieer de code</button><p class="s" id="melding" role="status" style="margin-top:8px;font-weight:600"></p>')}
     ${blok(3,'Vul twee gegevens in','Ze staan bij Project Settings, onder Data API en API Keys. Neem de publishable key, nooit de secret key.')}`],
     ['url','Project-URL','','','https://abc.supabase.co'],['key','Publishable key','','','sb_publishable_']],async f=>{await deel(f);delen()},null,'Verbind');letterlijk();terugNaar()}
 const code=()=>{formulier('Meedoen',[['','','','vast','<p class="soft">Je huisgenoot vindt de code bij Instellingen, onder Samen delen.</p>'],['code','Koppelcode','','area','thuis1.']],async f=>{await doeMee(f.code);doe('start');wieBen()},null,'Doe mee');letterlijk()};
@@ -89,13 +89,13 @@ const los=()=>{paneel(`${kop('Deze telefoon loskoppelen?')}<p>Alles verdwijnt va
 
 // ---- eerste start ----
 export function welkom(){const ios=/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone;
-  $('app').innerHTML=`<div class="top cloth welkom" style="--c:#ffd45c"><div class="in">${plate('taco')}<h1>Thuis</h1><p>Wat eten we, wie haalt het en wat moet er nog gebeuren. Samen bijgehouden.</p>
+  $('app').innerHTML=`<div class="welkom"><img class="foto" src="foto/bowl.jpg" alt=""><div class="in"><h1>Thuis</h1><p class="soft">Wat eten we, wie haalt het en wat moet er nog gebeuren. Samen bijgehouden.</p>
   ${ios?'<p class="s"><b>Zet Thuis eerst op je beginscherm.</b> Tik op Deel, kies Zet op beginscherm en open hem vanaf daar. Anders begin je straks opnieuw.</p>':''}
-  <button class="btn wide" style="margin-top:26px" data-a="nieuwbegin">Nieuw begin</button><button class="btn alt wide" style="margin-top:10px" data-a="codeinvoer">Ik heb een koppelcode</button></div></div>`;document.dispatchEvent(new Event('rand'))}
+  <div class="stapel"><button class="btn" data-a="nieuwbegin">Begin</button><button class="btn alt" data-a="codeinvoer">Ik heb een koppelcode</button></div></div></div>`;document.dispatchEvent(new Event('rand'))}
 let nr=0;
 const lid=()=>{const i=++nr;return`<div class="lid"><label class="f"><span>Naam</span><input class="fld" name="lid${i}" autocomplete="off" placeholder="Bijvoorbeeld Robin"></label><div class="opts" role="group" aria-label="Leeftijd"><label><input type="checkbox" name="kind${i}" value="1">Kind</label></div></div>`};
 function nieuwBegin(){nr=0;
-  formulier('Wie wonen er?',[['ik','Hoe heet jij?','','','Bijvoorbeeld Sam'],['','','','vast',`<h3 style="margin-top:26px">Met wie woon je?</h3><p class="soft s" style="margin-top:4px">Woon je alleen, laat dit dan leeg. Een kind eet mee met een halve portie en krijgt geen taken. Dat pas je later aan.</p><div id="leden">${lid()}</div><button type="button" class="link" data-a="lid">Nog iemand</button>
+  formulier('Wie wonen er?',[['ik','Hoe heet jij?','','','Bijvoorbeeld Sam'],['','','','vast',`<h3 style="margin:24px 0 2px">Met wie woon je?</h3><p class="soft s">Woon je alleen, laat dit dan leeg. Een kind eet mee met een halve portie en krijgt geen taken. Dat pas je later aan.</p><div id="leden">${lid()}</div><button type="button" class="link" data-a="lid">Nog iemand</button>
     <fieldset class="f"><legend>Wat wil je gebruiken naast eten en boodschappen?</legend><div class="opts">${[['huis','Klussen en plannen'],['geld','Geld']].map(([k,t])=>`<label><input type="checkbox" name="${k}" value="1" checked>${t}</label>`).join('')}</div></fieldset>`]],
   f=>{const l=[];for(let i=1;i<=nr;i++)if(f['lid'+i])l.push({n:f['lid'+i],kind:!!f['kind'+i]});
     const namen=[f.ik,...l.map(x=>x.n)].map(x=>x.toLowerCase());if(new Set(namen).size<namen.length)throw new Error('Twee mensen hebben dezelfde naam. Voeg een letter toe.');

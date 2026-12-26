@@ -10,4 +10,4 @@ Webapp voor thuis, voor één persoon, twee of een gezin: weekmenu, boodschappen
 - `ah.json` komt uit de open dataset van [Checkjebon](https://github.com/supermarkt/checkjebon) (MIT) en wordt wekelijks bijgewerkt.
 - Zet nooit een koppelcode, agendalink of back-up in deze repo.
 
-Gebruikt [ical.js](https://github.com/kewisch/ical.js) (MPL-2.0) en de lettertypen Figtree en Gabarito (OFL).
+Gebruikt [ical.js](https://github.com/kewisch/ical.js) (MPL-2.0), het lettertype Inter (OFL), iconen van [Phosphor](https://phosphoricons.com) (MIT) en foto’s van Unsplash (makers in `foto/bronnen.txt`).

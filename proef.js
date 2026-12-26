@@ -11,9 +11,9 @@ export function proef(){
   return{...s,names:{a:'Sam',b:'Robin'},
     week:{[t]:m(id(2),['a']),[plus(t,1)]:m(id(4),['b']),[plus(t,2)]:m(id(3),[]),[plus(t,4)]:m(id(1),al,2)},
     rondes:{[t]:{w:['b']},[plus(t,2)]:{w:[]}},
-    extra:[['Halfvolle melk',2,'b'],['Koffiebonen',1,'a'],['Vaatwastabletten',1,'b']].map(([n,k,by])=>({id:uid(),n,k,by})),
+    extra:[['Halfvolle melk',2,'b',[1525,'AH Halfvolle melk','1 l',1.29]],['Koffiebonen',1,'a',[381402,'Australian Organic dark roast koffiebonen','500 g',11.99]],['Vaatwastabletten',1,'b']].map(([n,k,by,p])=>({id:uid(),n,k,by,...(p?{ah:{i:p[0],n:p[1],s:p[2],p:p[3]}}:{})})),
     projects:[P('Verhuizing',84,'Sleuteldag',['Regelen'],[T('Budget samen doorrekenen',-120,al,0,plus(t,-30)),T('Kluslijst per kamer maken',-100,al,0,plus(t,-12)),T('Verhuisbus reserveren',-86,['a'],140),T('Spullen verkopen',-60,['b']),T('Verhuisdozen halen',-35,[],60),T('Verf en gereedschap kopen',-5,['a'],320),T('Meterstanden opnemen',0,[]),T('Muren schilderen',4,al)]),
       P('Zomervakantie',196,'Vertrek',['Boeken'],[T('Bestemming kiezen',-192,al),T('Vlucht en huisje boeken',-160,[],900),T('Koffers pakken',-1,al)]),
       P('Verjaardag oma',19,'Het feest',['Voorbereiden'],[T('Gasten uitnodigen',-18,['b'],0,plus(t,-2)),T('Taart bestellen',-7,[],35),T('Slingers ophangen',0,al)])],
-    joint:{a:1050,b:950,m:50},paid:{[t.slice(0,7)]:{a:1}},fix:[['Huur',980],['Boodschappen',410],['Energie',145],['Verzekeringen',68],['Internet',45]].map(([n,v])=>({id:uid(),n,v})),
+    joint:{a:1050,b:950,m:50},paid:{[t.slice(0,7)]:{a:1}},fix:[['Huur',805],['Boodschappen',585],['Energie',145],['Verzekeringen',68],['Internet',45]].map(([n,v])=>({id:uid(),n,v})),
     goals:[{id:uid(),n:'Verhuizing',have:1450,want:3200,m:200},{id:uid(),n:'Vakantie',have:380,want:1500,m:80}]}}

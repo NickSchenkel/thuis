@@ -7,7 +7,7 @@ const c=await b.newContext({viewport:{width:390,height:800},locale:'nl-NL',servi
 // Zolang het onderdeel Huis er nog niet is: zetLos en nieuweklus nagebootst.
 if(!fs.readFileSync(map+'/schermen/huis.js','utf8').includes('zetLos'))await c.route('**/schermen/huis.js',async r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(map+'/schermen/huis.js','utf8').replace('export const acties={}','export const acties={nieuweklus(t){window.NK=t}}')+"\nimport {S,uid,diff} from '../gegevens.js';export const zetLos=(n,d,w)=>{let L=S.projects.find(x=>x.id=='los');if(!L){L={id:'los',n:'Losse klusjes',kn:'',key:'2026-01-01',phases:['K'],tasks:[]};S.projects.push(L)}L.tasks.push({id:uid(),ph:0,n,off:diff('2026-01-01',d),w,done:false})}"}));
 const p=await c.newPage();p.on('pageerror',e=>ok('pageerror',false,e.message));p.on('console',m=>m.type()=='error'&&ok('console',false,m.text()));await p.goto('http://localhost:'+s.address().port+'/proef.html#boodschappen');await p.waitForTimeout(1000);const E=(f,x)=>p.evaluate(f,x),w=(n=350)=>p.waitForTimeout(n);
-await p.click('#plus');await w();
+await p.click('.top [data-a=nieuw]');await w();
 const eerste=async t=>{await p.fill('#nw',t);await w(60);return p.$eval('#nwr .row',x=>x.innerText)};
 for(const[t,r]of[['vrijdag ramen lappen',/Als klus voor vrijdag/],['stofzuigen',/Als klus voor vandaag/],['taart bestellen',/klus/],['bruine bonen',/€/],['rode linzen',/€/],['morgen poké',/Eten/],['500 g gehakt',/^Rundergehakt\n500 g/],['7up',/7up/],['melk halen',/melk/]]){const x=await eerste(t);ok(t,r.test(x),x)}
 await p.fill('#nw','500 g gehakt');ok('los met gewicht',/500 g gehakt/.test(await p.innerText('#nwr .row:nth-child(6)')),await p.innerText('#nwr'));

@@ -43,7 +43,7 @@ let fout=0;const ok=(n,v,x='')=>{console.log(v?'ok   ':'FOUT ',n,v?'':x);if(!v)f
   const pid=await G(p,"(g,S)=>S.projects.find(x=>x.n=='Zomervakantie').id"),doe=(...a)=>p.evaluate(a=>document.dispatchEvent(new CustomEvent('doe',{detail:a})),a);
   await doe('spaarplan',pid);ok('sparen voor plan',/Het plan kost € 900/.test(await s(p)));await bewaar(p);ok('doel hoort bij plan',await G(p,'(g,S,i)=>S.goals.some(x=>x.pid==i&&x.want==900)',pid));
   await doe('spaarplan',pid);ok('zelfde doel gaat open',/Verwijder/.test(await s(p)));await tik(p,'dicht');
-  const bs=await G(p,"(g,S)=>S.fix.find(x=>x.n=='Boodschappen').id");await tik(p,'last:'+bs);await p.fill('[name=v]','20');await bewaar(p);ok('boven het weekbudget',/boven het weekbudget/.test(await t(p)));
+  const bs=await G(p,"(g,S)=>S.fix.find(x=>x.n=='Boodschappen').id");await tik(p,'last:'+bs);await p.fill('[name=v]','20');await bewaar(p);ok('boven het weekbudget',/erboven/.test(await t(p)));
   await G(p,"(g,S)=>g.act('',()=>S.joint={a:0,b:0,m:0})");ok('drie stappen',/Spreek de inleg af/.test(await t(p)));await kiek(p,'geld-begin');
 
   };
@@ -91,7 +91,7 @@ let fout=0;const ok=(n,v,x='')=>{console.log(v?'ok   ':'FOUT ',n,v?'':x);if(!v)f
   if(await p.evaluate(()=>document.getElementById('sheet').open))await tik(p,'dicht');await tik(p,'instellingen');await tik(p,'kopie');await kiek(p,'back-up');const[dl]=await Promise.all([p.waitForEvent('download'),p.click('[data-a=kopiemaken]')]),f=await dl.path();ok('back-up is leesbaar',JSON.parse(fs.readFileSync(f)).app=='thuis');
   await p.setInputFiles('#bestand',{name:'x.json',mimeType:'application/json',buffer:Buffer.from('nee')});await p.waitForTimeout(150);ok('verkeerd bestand geweigerd',/geen back-up/.test(await s(p)));
   await G(p,"(g,S)=>g.act('',()=>S.names={...S.names,a:'Anders'})");await p.setInputFiles('#bestand',f);await p.waitForTimeout(200);ok('vraagt eerst',/7 gerechten/.test(await s(p)),await s(p));await tik(p,'kopieterug');ok('teruggezet',await G(p,"(g,S)=>S.names.a=='Sam'"));
-  await tik(p,'instellingen');await tik(p,'loskoppelen');await kiek(p,'loskoppelen');await p.click('[data-a=wissen]');await p.waitForTimeout(900);ok('telefoon is leeg',/Nieuw begin/.test(await t(p))&&await p.evaluate(()=>!localStorage.getItem('thuis-1')));
+  await tik(p,'instellingen');await tik(p,'loskoppelen');await kiek(p,'loskoppelen');await p.click('[data-a=wissen]');await p.waitForTimeout(900);ok('telefoon is leeg',/Ik heb een koppelcode/.test(await t(p))&&await p.evaluate(()=>!localStorage.getItem('thuis-1')));
   // ---- alleen wonen, Geld uit ----
   await tik(p,'nieuwbegin');await p.fill('[name=ik]','Sam');await p.click('[name=geld]');await bewaar(p);ok('alleen: geen ander en geen Geld',await G(p,"(g,S)=>g.solo()&&g.mensen().length==1&&S.chores.every(c=>g.wie(c.w).join()=='a')&&!g.aan('geld')"));ok('tab Geld is weg',!/Geld/.test(await p.innerText('#nav')));
   await tik(p,'instellingen');await tik(p,'onderdeel:geld');await tik(p,'dicht');await tik(p,'ga:geld');ok('alleen: tekst zonder jullie',!/jullie/i.test(await t(p)),await t(p));await kiek(p,'geld-alleen');

@@ -17,6 +17,7 @@
 | `basis.js` | rij, vinkje, schakelaar, personen, paneel, formulier |
 | `gegevens.js` | opslag, delen, agenda, personen, eten, rondes, plannen |
 | `winkel.js` | producten, ingrediënten lezen, de lijst per ronde, in de kar |
+| `iconen.js`, `foto/` | iconen en foto's van gerechten |
 | `begin.js` | gerechten, klussen en taken voor een nieuw huishouden |
 | `app.js` | onderbalk, acties, schermranden, starten |
 | `schermen/*.js` | één scherm of onderdeel |
@@ -48,6 +49,7 @@ Acties die andere schermen mogen gebruiken, via `data-a` of `doe('naam', waarde)
 | `plan:id` | één plan | plan.js |
 | `spaarplan:plan-id` | sparen voor een plan, bestaand of nieuw | geld.js |
 | `spaardoel:id`, `last:id` | spaardoel of vaste last, zonder id een nieuwe | geld.js |
+| `budget` | wat de week kost, en de verdeling | budget.js |
 | `instellingen` | instellingen | instellingen.js |
 
 ## Gegevens
@@ -59,18 +61,27 @@ De opslag is dezelfde als die van de vorige versie, met drie velden erbij. Besta
 - **Eters per dag**: `mee` (lijst van personen) en `gast` (aantal). Lees met `meeEters()`, `gasten()`, `eters()`, `porties()`. Gerechten staan genoteerd voor twee porties.
 - **Rondes** (`S.rondes[datum] = {w, af}`): gelden vanaf die dag tot de volgende. `af` is gehaald. Gebruik `rondes()`, `rondeVan()`, `rondeDagen()`, `haler()`, `zetRonde()`, `schuifRonde()`.
 - **Uit** (`S.uit = {huis:1, geld:1}`): onderdelen die een huishouden niet gebruikt. Lees met `aan()`.
+- **Foto** (`foto` op een gerecht): naam uit `FOTO`, een eigen foto als `data:` van hooguit 32.000 tekens (past zo in één versleutelde regel) of `geen`.
 - **Gerecht**: `bevat` (lijst, bijvoorbeeld `['vis']`) hoort bij `niet`. Beide gebruiken alleen de woorden uit `WENSEN`. `nietVoor(gerecht, mee)` geeft wie het niet eet.
 
 ## Vormgeving
 
-- **Kleur betekent iets.** Tafelkleed (`.cloth`, `.tint` met `kleur(gerecht)`) hoort bij een gerecht of plan, de rondjes horen bij personen, geel bij de lijst, blauw bij huis, roze bij geld. Knoppen zijn altijd inkt. `--late` is alleen voor te laat of nog niemand.
-- **Lijsten zijn rijen**, geen kaders: `.rows` met `.row`. Kaarten alleen voor plannen en open vragen.
-- **Afvinken en aanpassen** zijn gescheiden bij klussen en taken (`regel()`): het rondje vinkt af, de tekst opent. Alleen in de boodschappenlijst vinkt de hele regel af.
-- **Eén hoofdknop per scherm** (`.btn`), de rest is `.btn.alt` of `.link`.
-- Elk scherm begint met `<header class="top …">` met een kleurvlak tot de schermrand. `app.js` geeft de statusbalk die kleur. De onderkant hoort bij de onderbalk of het paneel. Dit was een uitdrukkelijke wens.
-- Titels in Gabarito, tekst in Figtree van 17px, nooit kleiner dan 13px. Raakvlakken minstens 44px. Geen hoofdletterlabels, geen emoji.
-- Alles werkt op 360px breed, in licht en donker, en met `prefers-reduced-motion`.
-- Tekst is gewoon Nederlands, kort, zonder verwijt. "Had al gemoeten", niet "Je bent te laat".
+Strak en rustig, op het niveau van bekende apps. De foto's en de inhoud geven kleur, de app zelf niet.
+
+- **Kleuren**: wit of zwart, vier grijzen en inkt voor knoppen. `--accent` (rood) is alleen voor vandaag, te laat, nog niemand en boven budget. Geen gekleurde vlakken.
+- **Maten**: letters in Inter op 28, 20, 17, 15 en 13px (34 voor één groot bedrag). Ruimte in veelvouden van 4, zijkant 20px.
+- **Lijsten zijn rijen** (`.rows` met `.row`) met een dunne lijn, geen kaders of kaarten.
+- **Foto's**: `foto(gerecht)` geeft de eigen foto, een foto die bij de naam past, of een grijs vlak met een icoon. Toon nooit een foto die iets anders laat zien dan het gerecht. Makers staan in `foto/bronnen.txt`.
+- **Iconen**: Phosphor in `iconen.js`, gevuld voor het actieve tabblad.
+- **Kop**: `top(titel, {r, plus, ik, onder})`, blijft staan bij het scrollen. `app.js` geeft de statusbalk altijd de kleur van wat eraan grenst, ook van een foto. De onderkant hoort bij de onderbalk of het paneel. Dit was een uitdrukkelijke wens.
+- **Afvinken en aanpassen** zijn gescheiden: het rondje vinkt af, de tekst opent. In de boodschappenlijst vinkt de regel af en opent de prijs de details.
+- **Eén hoofdknop per scherm** (`.btn`), de rest is `.btn.alt`, `.link` of een rij. Raakvlakken minstens 44px.
+- Alles werkt op 360px breed, in licht en donker, en met `prefers-reduced-motion`. Geen emoji, geen hoofdletterlabels, geen tekeningen.
+- Tekst is gewoon Nederlands, kort en zonder verwijt.
+
+## Boodschappenbudget
+
+Het weekbudget komt uit de vaste last met 'boodschap' in de naam. Een deel daarvan (`eten`, een percentage op die vaste last, standaard 60) is voor het avondeten. `begroting()` in `winkel.js` rekent alles uit in hele euro's; Week, Lijst en Geld gebruiken alleen die bedragen. Los gekochte producten blijven zeven dagen meetellen via `S.often` (`l` is de dag, `k` het aantal). Het weekvoorstel kiest eerst wat past en wisselt daarna dure gerechten tot het binnen het deel voor avondeten valt.
 
 ## Uitproberen en testen
 
