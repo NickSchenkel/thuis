@@ -59,6 +59,7 @@ function news(old){if(!ME||!$('toast').hidden||$('sheet').open)return;const l=[]
   if(l.length)toast(l.length==1?l[0]:`${l[0]} en deed nog ${l.length-1} ${l.length==2?'ding':'dingen'}`)}
 export let EV=[], evState='';let evAt=0;
 export async function agendaHaal(force){
+  if(PROEF)return;
   if(!S?.cal||!conf){EV=[];return}
   if(!force&&Date.now()-evAt<9e5)return;evAt=Date.now();
   try{link||=await open(conf);const t=new Date(),f=new Date(t.getFullYear(),t.getMonth()-1,1),e=new Date(t.getFullYear()+1,t.getMonth()+1,1);
