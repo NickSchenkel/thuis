@@ -1,7 +1,7 @@
 // Vandaag beantwoordt: wat eten we, wat is er nodig, wie haalt, wie kookt. Daarna: wat ligt nog open, met één tik te regelen.
 import {EASY,ME,PROEF,S,aan,act,busy,cap,conf,dag,dagTaken,days,diff,dish,doeners,due,esc,eten,eters,evs,fmt,haler,ik,laatst,LOS,meeEters,moment,naam,nietThuis,nietVoor,plus,rel,render,rondes,rondeVan,samen,short,solo,stand,today,wanneer,werkt,whole,wie,zetDag,zetIk,zetRonde} from '../gegevens.js';
 import {ava,bar,dicht,ic,kiesWie,kleur,klusRij,kop,link,paneel,plate,regel,sec} from '../basis.js';
-import {lijst,teHalen} from '../winkel.js';
+import {lijst,verdeel} from '../winkel.js';
 const vork='<svg class="cut l" viewBox="0 0 34 170" aria-hidden="true"><path d="M5 6v36q0 14 12 14v108M29 6v36q0 14-12 14M17 6v42"/></svg>',mes='<svg class="cut r" viewBox="0 0 34 170" aria-hidden="true"><path d="M12 164V6q17 18 17 62t-17 34"/></svg>';
 const nogniet='<span class="late">Nog niemand</span>', stuks=n=>`${n} ${n==1?'product':'producten'}`;
 // Zolang niemand heeft gezegd van wie deze telefoon is, staat er een naam in plaats van jij.
@@ -20,15 +20,15 @@ const kaart=(v,h,s='')=>`<div class="regel"><p>${v}${s?`<span class="soft s">${s
 const wieVraag=a=>doeners().length==2?kiesWie(a,[]).replace(/<\/div>$/,`<button data-a="${a}:samen">Samen</button></div>`):kiesWie(a,[]);
 // Dagen met boodschappen waar nog geen ronde voor is. Een nieuwe ronde begint op de eerste daarvan.
 function zonderRonde(){
-  const per=days().map(k=>[k,teHalen(lijst(k)).map(x=>x.id)]),los=per.filter(([k,l])=>l.length&&!rondeVan(k)&&(k!=today()||moment()!='avond'));
+  const per=days().map(k=>[k,verdeel(k).open.map(x=>x.id)]),los=per.filter(([k,l])=>l.length&&!rondeVan(k)&&(k!=today()||moment()!='avond'));
   if(!los.length)return;const eten=new Set(per.flatMap(x=>x[1])),hier=new Set(los.flatMap(x=>x[1]));
-  return{d:los[0][0],n:teHalen(lijst()).filter(x=>hier.has(x.id)||!eten.has(x.id)).length}}
+  return{d:los[0][0],n:verdeel().open.filter(x=>hier.has(x.id)||!eten.has(x.id)).length}}
 function vragen(){
   if(!ME&&!solo())return[kaart('Van wie is deze telefoon?',`<div class="wie">${doeners().map(p=>`<button data-a="mijntelefoon:${p.id}">${ava(p.id)}${esc(p.n)}</button>`).join('')}</div>`,'Dan zie je hier wat jij gaat doen.')];
   const l=[],t=today(),avond=moment()=='avond',wanneerDag=k=>k<=t?'vandaag':dag(k);
   if(!solo()){
     const haal=(d,n)=>{const i=Math.max(0,diff(t,d));if(n&&i<4)l.push([i*10+1,kaart(`Wie haalt ${wanneerDag(d)} de boodschappen?`,kiesWie('zethaler:'+d,[]),stuks(n))])};
-    for(const r of rondes())if(!r.w.length)haal(r.d,teHalen(lijst(r)).length);
+    for(const r of rondes())if(!r.w.length)haal(r.d,verdeel(r).open.length);
     const z=zonderRonde();if(z)haal(z.d,z.n);
     days().slice(0,4).forEach((k,i)=>{const d=eten(k),w=S.week[k];if(!d||d.easy||w.ok||wie(w.w).length||(!i&&avond))return;
       const b=werkt(k);l.push([i*10+2,kaart(`Wie kookt ${wanneerDag(k)}?`,wieVraag('zetkok:'+k),esc(d.n)+(b&&b!='?'?`. ${esc(naam(b))} werkt dan.`:''))])});
@@ -44,7 +44,7 @@ let getekend;
 export function teken(){
   getekend=uur();
   const t=today(),d=eten(t),w=S.week[t]||{},m=moment(),avond=m=='avond',op=!!(d&&w.ok),kook=d&&!d.easy&&!op;
-  const nodig=d?lijst(t):[],mis=teHalen(nodig).length,r=rondeVan(t),inRonde=r?teHalen(lijst(r)).length:0;
+  const nodig=d?lijst(t):[],mis=d?verdeel(t).open.length:0,r=rondeVan(t),inRonde=r?verdeel(r).open.length:0;
   let h,p='',a='';
   if(op){h=d.easy?'Klaar voor vandaag':'Dat was lekker';p='Morgen weer een nieuw bord.'}
   else if(nietThuis(t)){h='Vandaag eten we niet thuis';p=w.h=='out'?'':esc(busy(t)[0]?.n||'');if(!avond)a=`<button class="btn alt" data-a="tochthuis">Toch thuis eten</button>`}

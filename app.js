@@ -1,7 +1,7 @@
 // Opstarten, onderbalk, acties en schermranden. Een scherm levert {teken, acties}; zie BASIS.md.
 import {$,S,PROEF,act,agendaHaal,aan,begin,herstel,laad,onRender,proefAgenda,render,sync,today,toast,wissel} from './gegevens.js';
 import {dicht,ic,kiesWie,kop,paneel,verwijder} from './basis.js';
-import {getCat,lijst,matchAll,teHalen,CAT} from './winkel.js';
+import {getCat,matchAll,verdeel,CAT} from './winkel.js';
 import * as vandaag from './schermen/vandaag.js';
 import * as week from './schermen/week.js';
 import * as koken from './schermen/koken.js';
@@ -15,12 +15,14 @@ const SCHERM={vandaag,week,boodschappen,huis,plan,geld}, ONDER={plan:'huis'};
 // Huis en Geld kunnen uit. Vandaag, Week en Lijst zijn de kern.
 const TABS=[['vandaag','Vandaag','vandaag'],['week','Week','week'],['boodschappen','Lijst','lijst'],['huis','Huis','huis'],['geld','Geld','geld']];
 let nu='vandaag',shown=today();
+const bezig=new Set(); // per knop, zodat je snel achter elkaar kunt afvinken
 onRender(()=>{
   if(!S)return;if(!aan(ONDER[nu]||nu))nu='vandaag';
-  const f=document.activeElement?.dataset?.a,n=teHalen(lijst()).length,t=ONDER[nu]||nu;
+  const f=document.activeElement?.dataset?.a,n=verdeel().open.length,t=ONDER[nu]||nu;
   $('app').innerHTML=SCHERM[nu].teken();$('nav').hidden=$('plus').hidden=false;
   $('nav').innerHTML=`<div>${TABS.filter(x=>aan(x[0])).map(x=>`<button data-a="ga:${x[0]}" ${x[0]==t?'aria-current="page"':''}>${ic(x[2])}${x[1]}${x[0]=='boodschappen'&&n?`<small class="num" aria-label="${n} te halen">${n}</small>`:''}</button>`).join('')}</div>`;
   if(f&&!$('sheet').open)[...document.querySelectorAll('[data-a]')].find(e=>e.dataset.a==f)?.focus({preventScroll:true});
+  for(const a of bezig)document.querySelector(`#app [data-a="${CSS.escape(a)}"]`)?.classList.add('pop');
   rand()});
 const ga=k=>{if(k==nu)return scrollTo({top:0,behavior:'smooth'});nu=k;$('toast').hidden=true;history.replaceState(null,'','#'+k);render();scrollTo(0,0)};
 // Eén paneel voor elke 'wie doet dit?'.
@@ -30,10 +32,9 @@ const A={};
 for(const m of[{ga,dicht,verwijder,undo:herstel,wie:wieDoet,start(){render();sync().then(()=>agendaHaal());producten()},reload(){location.reload()},
   zetwie(s,id,i){act('',()=>{const x=zoek(s,id);x.w=wissel(x.w,i)});wieDoet(s,id)}},...[vandaag,week,koken,boodschappen,toevoegen,huis,plan,geld,instellingen].map(m=>m.acties)])
   for(const k in m){if(A[k])console.error('Actie bestaat al: '+k);A[k]=m[k]}
-let bezig=false;
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||bezig)return;const[f,...r]=b.dataset.a.split(':');
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,[f,...r]=a.split(':');
   // Afvinken laat eerst kort zien dat het gelukt is.
-  if(b.getAttribute('aria-checked')=='false'){bezig=true;b.classList.add('pop');setTimeout(()=>{bezig=false;A[f]?.(...r)},260)}else A[f]?.(...r)});
+  if(b.getAttribute('aria-checked')=='false'){if(bezig.has(a))return;bezig.add(a);b.classList.add('pop');setTimeout(()=>{bezig.delete(a);A[f]?.(...r)},260)}else A[f]?.(...r)});
 document.addEventListener('doe',e=>{const[f,...r]=e.detail;A[f]?.(...r)});
 $('sheet').addEventListener('close',()=>{koken.stop?.();if(!$('sheet').open)$('sheet').innerHTML='';rand()});
 

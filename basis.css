@@ -91,7 +91,7 @@ form .fld:focus-visible{outline-offset:-3px}dialog .body{padding:0 var(--gut) ca
 dialog.full{max-height:none;height:100dvh;border-radius:0}
 .fld{margin-top:4px;width:100%;min-height:58px;padding:0 18px;border:0;border-radius:17px;background:var(--field);font-size:18px}::placeholder{color:var(--soft);opacity:1}
 .set{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;border-top:1px solid var(--line)}.set .seg{flex:none}
-.f{display:block;margin-top:18px;border:0;padding:0}.f>span,.f>legend{display:block;font-weight:620;font-size:16px;margin-bottom:6px;padding:0}textarea.fld{padding:14px 18px;line-height:1.5;resize:none}input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;display:block;text-align:left}
+.f:not(.round){display:block;margin-top:18px;border:0;padding:0}.f>span,.f>legend{display:block;font-weight:620;font-size:16px;margin-bottom:6px;padding:0}textarea.fld{padding:14px 18px;line-height:1.5;resize:none}input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;display:block;text-align:left}
 .opts{display:flex;flex-wrap:wrap;gap:8px}.opts label{position:relative;display:flex;align-items:center;gap:8px;min-height:50px;padding:0 16px;border-radius:25px;background:var(--field);font-weight:620}.opts input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}.opts label:has(:checked){background:var(--ink);color:var(--bg)}.opts label:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
 #toast{position:fixed;z-index:6;left:max(16px,calc(50% - 284px));bottom:calc(84px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:4px;width:max-content;max-width:calc(100% - 106px);min-height:54px;padding:4px 20px;border-radius:18px;background:var(--ink);color:var(--bg);font-weight:600}
 #toast button{min-height:44px;padding:0 0 0 16px;font-weight:750;text-decoration:underline;text-underline-offset:4px}
@@ -133,8 +133,6 @@ dialog.full{max-height:none;height:100dvh;border-radius:0}
 
 .ronden{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:16px calc(var(--gut)*-1) 0;padding:0 var(--gut)}.ronden button{flex:none;display:flex;align-items:center;gap:8px;min-height:46px;padding:0 16px;border-radius:23px;background:light-dark(#fff9,#ffffff1a);font-weight:620}.ronden button:has(.duo),.ronden button:has(.ava){padding-left:8px}.ronden [aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .dgn{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.dgn button{min-height:58px;border-radius:15px;text-align:center;font-size:14px;background:var(--field)}.dgn b{display:block;font-size:18px}.dgn [aria-pressed=true]{background:var(--ink);color:var(--bg)}.dgn :disabled{opacity:.35}
-/* .f is ook de klasse van een formulierveld; een rond knopje met .f hoort die marge niet te krijgen. */
-.round.f{display:grid;margin-top:0}
 .lijst{padding-top:8px}.lijst>.row+.row,.lijst .rows .rows{border-top:1px solid var(--line)}
 .klaar .btn{box-shadow:0 0 0 4px var(--bg)}.qty{white-space:nowrap;max-width:45%;overflow:hidden;text-overflow:ellipsis}
 .nwm{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin-top:6px;color:var(--ok);font-weight:650}.nwm .link{color:var(--ink);flex:none}

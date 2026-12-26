@@ -55,7 +55,7 @@ export function lijst(f,thuis){
   for(const[id,o]of m)if(inStock(o)!=!!thuis)m.delete(id);
   return[...m.values(),...(dag||thuis||!eerste?[]:S.extra).map(e=>({id:e.id,n:e.n,q:e.k||1,u:'',a:aisle(e.n),x:1,by:e.by,ah:e.ah,for:new Set()}))].map(o=>({...o,k:o.x?o.q:(o.c||0)+(o.q||!o.c?o.ah?packs(o.ah,o.q,o.u):1:0)}));
 }
-export const teHalen=l=>l.filter(x=>!S.got[x.id]), kosten=l=>l.reduce((t,x)=>t+(x.ah?price(x.ah)*x.k:0),0);
+export const kosten=l=>l.reduce((t,x)=>t+(x.ah?price(x.ah)*x.k:0),0);
 
 // ---- in de kar, per dag ----
 // Twee rondes kunnen allebei uien nodig hebben. S.got[id] houdt daarom bij voor welke dagen iets in de kar ligt: '2026-12-26,2026-12-28',
