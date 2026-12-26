@@ -104,6 +104,10 @@ dialog.full{max-height:none;height:100dvh;border-radius:0}
 .wat{margin-top:18px;border-block:1px solid var(--line)}.wat .row{min-height:58px}.wat .row>span:first-child{flex:none;width:68px;color:var(--soft)}.wat .row>.g{font-weight:620}
 .regel{border-radius:22px;background:var(--field);padding:16px 18px 18px;margin-top:10px}.regel p{font-weight:620;font-size:18px;line-height:1.28;margin-bottom:12px}.regel .wie button,.regel .kies button{background:var(--bg)}.regel .kies{display:flex;gap:8px;flex-wrap:wrap}.regel .kies button{display:flex;align-items:center;gap:8px;min-height:50px;padding:0 16px;border-radius:25px;font-weight:620;line-height:1.15}.regel .kies svg.pl{width:36px;margin-left:-8px}
 
+.regel p .s{display:block;font-weight:450;margin-top:3px}.kies button>span{overflow-wrap:anywhere}
+.meal .kies{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}.meal .kies button{display:flex;align-items:center;gap:8px;min-height:54px;padding:0 18px;border-radius:27px;background:var(--field);font-weight:620;line-height:1.15}.meal .kies svg.pl{width:40px;flex:none;margin-left:-10px}
+.table .plate .cut{width:auto}.wat .row .s{font-weight:400}.ander{margin-top:12px}.ander+.ander{margin-top:4px}.next .s{display:block}.delen{margin-top:14px}
+
 /* ==== week ==== */
 .wk{padding-bottom:14px}.wk+div{overflow:hidden}
 .band{display:flex;align-items:center;gap:16px;width:100%;min-height:96px;position:relative;overflow:hidden;padding-block:12px;padding-right:128px!important}
