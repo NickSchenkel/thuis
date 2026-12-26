@@ -110,7 +110,7 @@ dialog.full{max-height:none;height:100dvh;border-radius:0}
 .table .plate .cut{width:auto}.wat .row .s{font-weight:400}.ander{margin-top:12px}.ander+.ander{margin-top:4px}.next .s{display:block}.delen{margin-top:14px}
 
 /* ==== week ==== */
-.wk{padding-bottom:14px}.wk+div{overflow:hidden}
+.wk{padding-bottom:14px;position:sticky;top:0;z-index:3;background:var(--bg)}.wk+div{overflow:hidden}
 .band{display:flex;align-items:center;gap:16px;width:100%;min-height:96px;position:relative;overflow:hidden;padding-block:12px;padding-right:128px!important}
 .band .d{flex:none;width:36px;text-align:center;font-weight:620;font-size:15px;line-height:1.1}.band .d b{display:block;font:700 27px/1 Gabarito,sans-serif}
 .band .g{flex:1}.band .g>b{font:700 20px/1.12 Gabarito,sans-serif;display:block}.band .who{display:flex;align-items:center;gap:7px;font-size:15px;margin-top:4px}
@@ -122,6 +122,10 @@ dialog.full{max-height:none;height:100dvh;border-radius:0}
 .sug button{flex:none;width:156px;scroll-snap-align:start;border-radius:22px;padding:14px;overflow:hidden}.sug svg{width:112px;margin:0 auto 10px}.sug b{display:block;line-height:1.15;font:700 18px/1.12 Gabarito,sans-serif}.sug span{display:block;font-size:14px;margin-top:4px}
 .sug [aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--ink)}
 .swap{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:4px 0 14px}.swap button{display:grid;justify-items:center;gap:4px;font-size:14px;font-weight:620;min-height:68px;align-content:center}.swap svg,.swap i{width:44px;height:44px;border-radius:50%;background:var(--field)}
+.sug .meer{background:var(--field);display:grid;align-content:center;justify-items:center;gap:10px;text-align:center}.sug .meer svg{width:30px;height:30px;margin:0}
+dialog .set{width:100%}.set:has(.wie){flex-wrap:wrap;padding-block:12px}.set.ruil{min-height:0;padding-top:16px}.hint{margin:-6px 0 12px}.leegknop{display:block;margin:10px auto 0}.set .link{display:grid;align-items:center}
+/* .f van het formulier raakt ook .round.f, en een tekstvak erft het lettertype niet vanzelf. */
+.step .round.f{display:grid;margin:0}textarea.fld{font-family:inherit}
 .mini{flex:none;width:56px;height:56px}
 .vast{position:sticky;bottom:0;background:var(--bg);padding:12px 0 calc(16px + env(safe-area-inset-bottom,0px));margin-bottom:calc(-24px - env(safe-area-inset-bottom,0px))}
 .prop{display:flex;align-items:center;gap:12px;min-height:72px;border-radius:20px;padding:4px 6px 4px 14px;margin-top:6px}.prop .g{flex:1}.prop b{display:block;font-weight:650;line-height:1.2}.prop svg.pl{width:60px;margin:-2px 0;flex:none}
@@ -152,7 +156,9 @@ input[type=range]{width:100%;height:44px;margin:4px 0 0;accent-color:var(--ink)}
 /* ==== koken ==== */
 .kook{display:flex;flex-direction:column;height:100%;padding:calc(10px + env(safe-area-inset-top,0px)) 0 calc(16px + env(safe-area-inset-bottom,0px))}
 .dots{display:flex;gap:5px;margin-top:8px}.dots i{flex:1;height:6px;border-radius:3px;background:light-dark(#1b183026,#ffffff2b)}.dots i.on{background:var(--ink)}
-.kook .stap{flex:1;overflow:auto;display:flex;flex-direction:column;justify-content:center;padding-block:20px}.kook .stap p{font:600 clamp(26px,7.4vw,34px)/1.24 Gabarito,sans-serif;letter-spacing:-.01em}
+.kook .stap{flex:1;overflow:auto;display:flex;flex-direction:column;justify-content:safe center;padding-block:20px}.kook .stap p{font:600 clamp(26px,7.4vw,34px)/1.24 Gabarito,sans-serif;letter-spacing:-.01em}.kook .stap .klein{font:inherit;font-size:16px;letter-spacing:0;margin-top:4px}
+.kook .eerst{justify-content:flex-start}.kook .bordje{width:150px;flex:none;margin-bottom:18px}.kook .meer{display:flex;flex-wrap:wrap;gap:4px 22px;margin-top:22px}.kook .meer .link{display:inline-grid;align-items:center}.kook .acts{margin:0}.kook .acts .alt{flex:none;width:64px;background:var(--bg)}
+.wekkers{display:flex;flex-direction:column}.wekkers .wekker+.wekker{margin-top:10px}.opts .bord{width:38px;margin-left:-8px}
 .ings{display:grid;grid-template-columns:auto minmax(0,1fr);gap:11px 18px;font-size:19px;margin-top:20px}.ings b{font-weight:700}
-.wekker{align-self:flex-start;margin-top:26px;background:var(--bg);color:var(--ink)}
+.wekker{align-self:flex-start;flex:none;margin-top:26px;background:var(--bg);color:var(--ink)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
