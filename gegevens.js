@@ -128,7 +128,9 @@ export const porties=w=>!w?.mee&&w?.p?+w.p:som(meeEters(w),i=>+persoon(i)?.porti
 export const zetDag=(k,o)=>{const{h}=S.week[k]||{};S.week[k]={...(h?{h}:{}),...iedereen(),w:solo()?[ik()]:[],...o,by:ME||undefined}};
 export const leegDag=k=>{const h=S.week[k]?.h;if(h)S.week[k]={h};else delete S.week[k]};
 export const laatst=id=>Object.keys(S.week).filter(k=>S.week[k].d==id&&S.week[k].h!='out'&&k<today()).sort().pop()||'';
-export const nietVoor=(d,mee)=>mensen().filter(p=>p.niet&&(!mee||mee.includes(p.id))&&(d.bevat||[]).includes(p.niet));
+// Wat iemand niet eet (niet) en wat er in een gerecht zit (bevat) gebruiken dezelfde woorden. niet is tekst of een lijst: lees met nietLijst().
+export const WENSEN=['vlees','vis','zuivel','ei','gluten','noten'], nietLijst=p=>[p.niet||[]].flat();
+export const nietVoor=(d,mee)=>mensen().filter(p=>(!mee||mee.includes(p.id))&&nietLijst(p).some(x=>(d.bevat||[]).includes(x)));
 
 // ---- wie haalt: een ronde geldt vanaf zijn dag tot de volgende. Sleutel is de dag, zodat twee telefoons nooit een dubbele maken ----
 export const rondes=()=>Object.keys(S.rondes).filter(k=>!S.rondes[k].af).sort().filter((k,i,l)=>!(l[i+1]<=today())).map(d=>rij(d));
